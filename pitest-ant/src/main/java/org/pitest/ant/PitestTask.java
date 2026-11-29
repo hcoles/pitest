@@ -196,6 +196,10 @@ public class PitestTask extends Task { // NO_UCD (test only)
     this.classpath = classpath;
   }
 
+  public void setClassPathFile(final String value) {
+    this.setOption(ConfigOption.CLASSPATH_FILE, value);
+  }
+
   public void setPitClasspath(final String classpath) {
     this.pitClasspath = classpath;
   }
