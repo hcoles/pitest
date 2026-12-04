@@ -101,6 +101,13 @@ public class OptionsParserTest {
   }
 
   @Test
+  public void shouldParseSourceDirectoryHoldingACommaWithinBraces() {
+    final ReportOptions actual = parseAddingRequiredArgs("--sourceDirs",
+        "{foo/bar,bar/far}");
+    assertThat(actual.getSourcePaths()).containsExactly(Path.of("foo/bar,bar/far"));
+  }
+
+  @Test
   public void shouldSetArgLine() {
     final ReportOptions actual = parseAddingRequiredArgs("--argLine", "-Dfoo=\"bar\"");
 
@@ -404,6 +411,13 @@ public class OptionsParserTest {
     final ReportOptions actual = parseAddingRequiredArgs("--mutableCodePaths",
         "foo,bar");
     assertThat(actual.getCodePaths()).containsExactly("foo", "bar");
+  }
+
+  @Test
+  public void shouldParseMutableCodePathHoldingACommaWithinBraces() {
+    final ReportOptions actual = parseAddingRequiredArgs("--mutableCodePaths",
+        "{foo/bar,baz/far}");
+    assertThat(actual.getCodePaths()).containsExactly("foo/bar,baz/far");
   }
 
   @Test
