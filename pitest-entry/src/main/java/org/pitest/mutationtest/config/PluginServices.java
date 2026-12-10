@@ -2,6 +2,7 @@ package org.pitest.mutationtest.config;
 
 import org.pitest.classpath.CodeSourceFactory;
 import org.pitest.coverage.CoverageExporterFactory;
+import org.pitest.coverage.CoverageGeneratorFactory;
 import org.pitest.coverage.TestStatListenerFactory;
 import org.pitest.mutationtest.HistoryFactory;
 import org.pitest.mutationtest.build.CoverageTransformerFactory;
@@ -65,6 +66,7 @@ public class PluginServices {
     l.addAll(findCodeSources());
     l.addAll(findHistory());
     l.addAll(findCoverageExport());
+    l.addAll(findCoverageGenerators());
     l.addAll(findStandAloneMutatorInfos());
     l.addAll(findTestStatListeners());
     l.addAll(findTestFilters());
@@ -146,6 +148,10 @@ public class PluginServices {
 
   public List<CoverageExporterFactory> findCoverageExport() {
     return new ArrayList<>(load(CoverageExporterFactory.class));
+  }
+
+  public List<CoverageGeneratorFactory> findCoverageGenerators() {
+    return new ArrayList<>(load(CoverageGeneratorFactory.class));
   }
 
   public List<TestStatListenerFactory> findTestStatListeners() {

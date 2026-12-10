@@ -7,6 +7,10 @@ import org.junit.rules.TemporaryFolder;
 import org.mockito.Mockito;
 import org.pitest.coverage.CompoundTestStatListener;
 import org.pitest.coverage.CoverageExporter;
+import org.pitest.coverage.CoverageGenerator;
+import org.pitest.coverage.CoverageGeneratorArguments;
+import org.pitest.coverage.CoverageGeneratorFactory;
+import org.pitest.coverage.execute.DefaultCoverageGenerator;
 import org.pitest.coverage.execute.CoverageOptions;
 import org.pitest.coverage.export.NullCoverageExporter;
 import org.pitest.mutationtest.engine.gregor.config.GregorEngineFactory;
@@ -259,6 +263,43 @@ public class SettingsFactoryTest {
 
   private <T>T unused() {
     return null;
+  }
+
+
+  @Test
+  public void usesDefaultCoverageGeneratorWhenNoPluginSupplied() {
+    final PluginServices none = new PluginServices(new Services() {
+      @Override
+      public <T> Collection<T> load(Class<T> ifc) {
+        return Collections.emptyList();
+      }
+    });
+    final CoverageGenerator actual = new SettingsFactory(this.options, none)
+        .createCoverageGenerator(arguments());
+    assertThat(actual).isInstanceOf(DefaultCoverageGenerator.class);
+  }
+
+  @Test
+  public void usesCoverageGeneratorSuppliedByPlugin() {
+    final CoverageGenerator expected = Mockito.mock(CoverageGenerator.class);
+    final CoverageGeneratorFactory factory = Mockito.mock(CoverageGeneratorFactory.class);
+    Mockito.when(factory.create(Mockito.any())).thenReturn(expected);
+    final PluginServices withPlugin = new PluginServices(new Services() {
+      @Override
+      @SuppressWarnings("unchecked")
+      public <T> Collection<T> load(Class<T> ifc) {
+        return ifc == CoverageGeneratorFactory.class
+            ? (Collection<T>) Collections.singletonList(factory)
+            : Collections.emptyList();
+      }
+    });
+    assertThat(new SettingsFactory(this.options, withPlugin)
+        .createCoverageGenerator(arguments())).isSameAs(expected);
+  }
+
+  private static CoverageGeneratorArguments arguments() {
+    return new CoverageGeneratorArguments(null, null, null, null, null, null,
+        null, null, 1);
   }
 
 }

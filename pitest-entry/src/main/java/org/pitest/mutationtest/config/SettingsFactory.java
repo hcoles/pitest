@@ -7,6 +7,10 @@ import org.pitest.classpath.ProjectClassPaths;
 import org.pitest.coverage.CompoundCoverageExporterFactory;
 import org.pitest.coverage.CompoundTestStatListener;
 import org.pitest.coverage.CoverageExporter;
+import org.pitest.coverage.CoverageGenerator;
+import org.pitest.coverage.CoverageGeneratorArguments;
+import org.pitest.coverage.CoverageGeneratorFactory;
+import org.pitest.coverage.execute.DefaultCoverageGenerator;
 import org.pitest.coverage.TestStatListener;
 import org.pitest.coverage.TestStatListenerFactory;
 import org.pitest.mutationtest.HistoryFactory;
@@ -163,6 +167,21 @@ public class SettingsFactory {
        throw new RuntimeException("More than one CodeSource found on classpath.");
     }
     return sources.get(0).createCodeSource(classPath);
+  }
+
+  public CoverageGenerator createCoverageGenerator(CoverageGeneratorArguments arguments) {
+    List<CoverageGeneratorFactory> generators = this.plugins.findCoverageGenerators();
+    if (generators.size() > 1) {
+      throw new RuntimeException("More than one CoverageGenerator found on classpath.");
+    }
+    if (generators.isEmpty()) {
+      return new DefaultCoverageGenerator(arguments.getWorkingDir(),
+          arguments.getCoverageOptions(), arguments.getLaunchOptions(),
+          arguments.getCode(), arguments.getExporter(),
+          arguments.getTestStats(), arguments.getTimings(),
+          arguments.getVerbosity());
+    }
+    return generators.get(0).create(arguments);
   }
 
   public HistoryFactory createHistory() {
