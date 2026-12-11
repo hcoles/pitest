@@ -7,6 +7,10 @@ import org.pitest.classpath.ProjectClassPaths;
 import org.pitest.coverage.CompoundCoverageExporterFactory;
 import org.pitest.coverage.CompoundTestStatListener;
 import org.pitest.coverage.CoverageExporter;
+import org.pitest.coverage.CoverageGenerator;
+import org.pitest.coverage.CoverageGeneratorArguments;
+import org.pitest.coverage.CoverageGeneratorFactory;
+import org.pitest.coverage.execute.DefaultCoverageGenerator;
 import org.pitest.coverage.TestStatListener;
 import org.pitest.coverage.TestStatListenerFactory;
 import org.pitest.mutationtest.HistoryFactory;
@@ -163,6 +167,27 @@ public class SettingsFactory {
        throw new RuntimeException("More than one CodeSource found on classpath.");
     }
     return sources.get(0).createCodeSource(classPath);
+  }
+
+  public CoverageGenerator createCoverageGenerator(CoverageGeneratorArguments arguments) {
+    final FeatureParser parser = new FeatureParser();
+    List<CoverageGeneratorFactory> available = this.plugins.findCoverageGenerators();
+    FeatureSelector<CoverageGeneratorFactory> features = new FeatureSelector<>(parser.parseFeatures(this.options.getFeatures()), available);
+    List<CoverageGeneratorFactory> enabled = features.getActiveFeatures();
+
+    if (enabled.size() > 1) {
+      throw new RuntimeException("More than one CoverageGeneratorFactory enabled.");
+    }
+    if (enabled.isEmpty()) {
+      return new DefaultCoverageGenerator(arguments.getWorkingDir(),
+          arguments.getCoverageOptions(), arguments.getLaunchOptions(),
+          arguments.getCode(), arguments.getExporter(),
+          arguments.getTestStats(), arguments.getTimings(),
+          arguments.getVerbosity());
+    }
+    final CoverageGeneratorFactory factory = enabled.get(0);
+    return factory.create(arguments.withSetting(
+        features.getSettingForFeature(factory.provides().name())));
   }
 
   public HistoryFactory createHistory() {

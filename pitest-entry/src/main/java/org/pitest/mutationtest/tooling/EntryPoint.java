@@ -5,9 +5,9 @@ import org.pitest.classpath.ClassPathByteArraySource;
 import org.pitest.classpath.CodeSource;
 import org.pitest.classpath.ProjectClassPaths;
 import org.pitest.coverage.CoverageGenerator;
+import org.pitest.coverage.CoverageGeneratorArguments;
 import org.pitest.coverage.TestStatListener;
 import org.pitest.coverage.execute.CoverageOptions;
-import org.pitest.coverage.execute.DefaultCoverageGenerator;
 import org.pitest.mutationtest.History;
 import org.pitest.mutationtest.HistoryFactory;
 import org.pitest.mutationtest.HistoryParams;
@@ -118,9 +118,10 @@ public class EntryPoint {
 
     TestStatListener stats = settings.createTestStatListener();
     final Timings timings = new Timings(stats);
-    final CoverageGenerator coverageDatabase = new DefaultCoverageGenerator(
-        baseDir, coverageOptions, launchOptions, code,
-        settings.createCoverageExporter(), stats, timings, data.getVerbosity());
+    final CoverageGenerator coverageDatabase = settings.createCoverageGenerator(
+        new CoverageGeneratorArguments(baseDir, coverageOptions, launchOptions,
+            code, settings.createCoverageExporter(), stats, timings,
+            data.getVerbosity(), Math.max(1, data.getNumberOfThreads())));
 
     final Optional<WriterFactory> maybeWriter = data.createHistoryWriter();
     WriterFactory historyWriter = maybeWriter.orElse(new NullWriterFactory());
