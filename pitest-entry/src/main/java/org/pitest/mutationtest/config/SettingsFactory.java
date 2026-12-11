@@ -170,18 +170,24 @@ public class SettingsFactory {
   }
 
   public CoverageGenerator createCoverageGenerator(CoverageGeneratorArguments arguments) {
-    List<CoverageGeneratorFactory> generators = this.plugins.findCoverageGenerators();
-    if (generators.size() > 1) {
-      throw new RuntimeException("More than one CoverageGenerator found on classpath.");
+    final FeatureParser parser = new FeatureParser();
+    List<CoverageGeneratorFactory> available = this.plugins.findCoverageGenerators();
+    FeatureSelector<CoverageGeneratorFactory> features = new FeatureSelector<>(parser.parseFeatures(this.options.getFeatures()), available);
+    List<CoverageGeneratorFactory> enabled = features.getActiveFeatures();
+
+    if (enabled.size() > 1) {
+      throw new RuntimeException("More than one CoverageGeneratorFactory enabled.");
     }
-    if (generators.isEmpty()) {
+    if (enabled.isEmpty()) {
       return new DefaultCoverageGenerator(arguments.getWorkingDir(),
           arguments.getCoverageOptions(), arguments.getLaunchOptions(),
           arguments.getCode(), arguments.getExporter(),
           arguments.getTestStats(), arguments.getTimings(),
           arguments.getVerbosity());
     }
-    return generators.get(0).create(arguments);
+    final CoverageGeneratorFactory factory = enabled.get(0);
+    return factory.create(arguments.withSetting(
+        features.getSettingForFeature(factory.provides().name())));
   }
 
   public HistoryFactory createHistory() {

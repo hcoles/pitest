@@ -284,6 +284,8 @@ public class SettingsFactoryTest {
     final CoverageGenerator expected = Mockito.mock(CoverageGenerator.class);
     final CoverageGeneratorFactory factory = Mockito.mock(CoverageGeneratorFactory.class);
     Mockito.when(factory.create(Mockito.any())).thenReturn(expected);
+    Mockito.when(factory.provides()).thenReturn(
+        Feature.named("CUSTOM_COVERAGE").withOnByDefault(true));
     final PluginServices withPlugin = new PluginServices(new Services() {
       @Override
       @SuppressWarnings("unchecked")
@@ -295,6 +297,48 @@ public class SettingsFactoryTest {
     });
     assertThat(new SettingsFactory(this.options, withPlugin)
         .createCoverageGenerator(arguments())).isSameAs(expected);
+  }
+
+  @Test
+  public void doesNotUseCoverageGeneratorWhenFeatureDisabled() {
+    final CoverageGeneratorFactory factory = Mockito.mock(CoverageGeneratorFactory.class);
+    Mockito.when(factory.provides()).thenReturn(
+        Feature.named("CUSTOM_COVERAGE").withOnByDefault(true));
+    final PluginServices withPlugin = new PluginServices(new Services() {
+      @Override
+      @SuppressWarnings("unchecked")
+      public <T> Collection<T> load(Class<T> ifc) {
+        return ifc == CoverageGeneratorFactory.class
+            ? (Collection<T>) Collections.singletonList(factory)
+            : Collections.emptyList();
+      }
+    });
+    this.options.setFeatures(Collections.singletonList("-CUSTOM_COVERAGE"));
+    assertThat(new SettingsFactory(this.options, withPlugin)
+        .createCoverageGenerator(arguments())).isInstanceOf(DefaultCoverageGenerator.class);
+    verify(factory, never()).create(Mockito.any());
+  }
+
+  @Test
+  public void passesFeatureSettingsToCoverageGenerator() {
+    final CoverageGeneratorFactory factory = Mockito.mock(CoverageGeneratorFactory.class);
+    Mockito.when(factory.provides()).thenReturn(Feature.named("CUSTOM_COVERAGE"));
+    final PluginServices withPlugin = new PluginServices(new Services() {
+      @Override
+      @SuppressWarnings("unchecked")
+      public <T> Collection<T> load(Class<T> ifc) {
+        return ifc == CoverageGeneratorFactory.class
+            ? (Collection<T>) Collections.singletonList(factory)
+            : Collections.emptyList();
+      }
+    });
+    this.options.setFeatures(Collections.singletonList("+CUSTOM_COVERAGE(threads[4])"));
+    new SettingsFactory(this.options, withPlugin).createCoverageGenerator(arguments());
+
+    final org.mockito.ArgumentCaptor<CoverageGeneratorArguments> captor =
+        org.mockito.ArgumentCaptor.forClass(CoverageGeneratorArguments.class);
+    verify(factory).create(captor.capture());
+    assertThat(captor.getValue().conf().getInteger("threads")).contains(4);
   }
 
   private static CoverageGeneratorArguments arguments() {
