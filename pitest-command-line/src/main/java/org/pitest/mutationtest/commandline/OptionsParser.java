@@ -39,6 +39,7 @@ import java.io.IOException;
 import java.math.BigDecimal;
 import java.nio.charset.Charset;
 import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
@@ -114,7 +115,8 @@ public class OptionsParser {
   private final OptionSpec<String>                   targetTestsSpec;
   private final OptionSpec<String>                   avoidCallsSpec;
   private final OptionSpec<Integer>                  threadsSpec;
-  private final OptionSpec<File>                     sourceDirSpec;
+  private final OptionSpec<String>                   sourceDirSpec;
+  private final CommaAwareArgsProcessor              sourceDirsProcessor;
   private final OptionSpec<File>                     historyOutputSpec;
   private final OptionSpec<File>                     historyInputSpec;
   private final OptionSpec<String>                   mutators;
@@ -135,6 +137,7 @@ public class OptionsParser {
   private final ArgumentAcceptingOptionSpec<Boolean> failWhenNoMutations;
   private final ArgumentAcceptingOptionSpec<Boolean> skipFailingTests;
   private final ArgumentAcceptingOptionSpec<String>  codePaths;
+  private final CommaAwareArgsProcessor              codePathsProcessor;
 
   private final OptionSpec<String>                   excludedRunnersSpec;
   private final OptionSpec<String>                   excludedGroupsSpec;
@@ -216,8 +219,10 @@ public class OptionsParser {
         .describedAs("No longer supported. Use CLASSLIMIT(limit[42]) feature instead");
 
     this.sourceDirSpec = parserAccepts(SOURCE_DIR).withRequiredArg()
-        .ofType(File.class).withValuesSeparatedBy(',')
+        .ofType(String.class)
         .describedAs("comma separated list of source directories").required();
+
+    this.sourceDirsProcessor = new CommaAwareArgsProcessor(sourceDirSpec);
 
     this.mutators = parserAccepts(MUTATIONS).withRequiredArg()
         .ofType(String.class).withValuesSeparatedBy(',')
@@ -338,9 +343,10 @@ public class OptionsParser {
     this.codePaths = parserAccepts(CODE_PATHS)
         .withRequiredArg()
         .ofType(String.class)
-        .withValuesSeparatedBy(',')
         .describedAs(
             "Globs identifying classpath roots containing mutable code");
+
+    this.codePathsProcessor = new CommaAwareArgsProcessor(codePaths);
 
     this.excludedRunnersSpec = parserAccepts(EXCLUDED_RUNNERS).withRequiredArg()
             .ofType(String.class).withValuesSeparatedBy(',')
@@ -469,7 +475,7 @@ public class OptionsParser {
     data.setTargetTests(asStream(this.targetTestsSpec.values(userArgs))
             .map(Glob.toGlobPredicate())
             .collect(Collectors.toList()));
-    data.setSourceDirs(asPaths(this.sourceDirSpec.values(userArgs)));
+    data.setSourceDirs(asPaths(this.sourceDirsProcessor.values(userArgs)));
     data.setMutators(this.mutators.values(userArgs));
     data.setFeatures(this.features.values(userArgs));
 
@@ -500,7 +506,7 @@ public class OptionsParser {
 
     data.setSkipFailingTests(booleanValue(skipFailingTests, userArgs));
 
-    data.setCodePaths(this.codePaths.values(userArgs));
+    data.setCodePaths(this.codePathsProcessor.values(userArgs));
     data.setMutationUnitSize(this.mutationUnitSizeSpec.value(userArgs));
     data.setHistoryInputLocation(this.historyInputSpec.value(userArgs));
     data.setHistoryOutputLocation(this.historyOutputSpec.value(userArgs));
@@ -599,9 +605,9 @@ public class OptionsParser {
     return p;
   }
 
-  private Collection<Path> asPaths(List<File> values) {
+  private Collection<Path> asPaths(List<String> values) {
     return values.stream()
-            .map(File::toPath)
+            .map(Paths::get)
             .collect(Collectors.toList());
   }
 
