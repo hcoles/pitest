@@ -364,6 +364,13 @@ public class PitestTaskTest {
   }
 
   @Test
+  public void shouldPassClassPathFileOptionToJavaTask() {
+    this.pitestTask.setClassPathFile("classpath.txt");
+    this.pitestTask.execute(this.java);
+    verify(this.arg).setValue("--classPathFile=classpath.txt");
+  }
+
+  @Test
   public void shouldPassTimestampedDirectoryFlagToJavaTaskWhenValueIsTrue()
       throws Exception {
     this.pitestTask.setTimestampedReports("true");
