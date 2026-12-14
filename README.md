@@ -8,6 +8,16 @@ Read all about it at https://pitest.org
 
 ## Releases
 
+## 1.31.0
+
+* #1510 Jackson-dataformat-xml CVE-2026-110879  (thanks @smurf667)
+* #1506 Switch to Unix Domain Socket communication
+* #1518 Pluggable coverage generators
+* #1519 Filter defensive Arrays.copyOf and List/Set.copyOf  (thanks @Sqhao-O)
+* #1515 Add classPathFile support to Ant task (thanks @yashdotdev13)
+
+Note, Java 17 is now the minimum runtime version. Bytecode from earlier versions remains supported.
+
 ## 1.30.2
 
 * #1505 Support jspecify (thanks @Lyin-OTTF)
