@@ -11,8 +11,26 @@ permissions:
   actions: read
   checks: read
 jobs:
+  warm-cache:
+    name: Warm Maven cache
+    runs-on: ubuntu-latest
+    steps:
+      - name: 'Checkout from Git'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 #v7.0.1
+      - name: 'Set up JDK 17'
+        uses: actions/setup-java@de7274f081f381c8f8158605e0321c36c376e2e6 #v6.0.1
+        with:
+          java-version: 17
+          distribution: corretto
+          cache: 'maven'
+      - name: 'Download dependencies'
+        run: mvn -B -DskipTests install
+        env:
+          MAVEN_ARGS: -Daether.connector.http.retryHandler.count=5 -Daether.connector.http.retryHandler.interval=5000 -Daether.connector.http.retryHandler.serviceUnavailable=429,503
   supported-jdk:
     name: ${{ matrix.title }}
+    needs: warm-cache
+    if: ${{ !cancelled() }}
     continue-on-error: false
     strategy:
       fail-fast: false
@@ -48,3 +66,5 @@ jobs:
       - name: 'Test'
         # install rather than verify to ensure correct version used during integration test
         run: mvn -B install
+        env:
+          MAVEN_ARGS: -Daether.connector.http.retryHandler.count=5 -Daether.connector.http.retryHandler.interval=5000 -Daether.connector.http.retryHandler.serviceUnavailable=429,503
