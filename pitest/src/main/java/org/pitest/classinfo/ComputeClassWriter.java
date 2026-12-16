@@ -50,6 +50,19 @@ import org.pitest.util.PitError;
  */
 public class ComputeClassWriter extends ClassWriter {
 
+  /**
+   * ASM limits the work it will do to compute the frames and maxs of a single
+   * method to 100M "operations" and 10MB of memory by default, and throws a
+   * LimitExceededException beyond that. Large methods with complex control
+   * flow can exceed these limits (gh-1520), even before PIT adds anything to
+   * them. The defaults are a safety net against pathological input, so both
+   * are raised by a factor of ten. A method at the new limits takes well under
+   * a second to process.
+   */
+  static final long MAX_OPERATIONS = 1_000_000_000L;
+
+  static final int MAX_MEMORY_BYTES = 100 * 1024 * 1024;
+
   private final ClassByteArraySource bytes;
   private final Map<String, String>  cache;
 
@@ -58,6 +71,7 @@ public class ComputeClassWriter extends ClassWriter {
     super(flags);
     this.bytes = bytes;
     this.cache = cache;
+    setComputeLimits(MAX_MEMORY_BYTES, MAX_OPERATIONS);
   }
 
   @Override
