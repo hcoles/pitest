@@ -125,6 +125,7 @@ public class ReportOptions {
 
   private int                            mutationUnitSize;
   private boolean                        shouldCreateTimestampedReports = true;
+  private boolean                        reproducibleReports            = false;
   private boolean                        detectInlinedCode              = false;
   private boolean                        exportLineCoverage             = false;
   private BigDecimal                     mutationThreshold              = BigDecimal.ZERO;
@@ -483,6 +484,18 @@ public class ReportOptions {
     return this.shouldCreateTimestampedReports;
   }
 
+  /**
+   * @return true if reports should leave out values that change from run to
+   *         run for the same input, such as test timings
+   */
+  public boolean isReproducibleReports() {
+    return this.reproducibleReports;
+  }
+
+  public void setReproducibleReports(boolean reproducibleReports) {
+    this.reproducibleReports = reproducibleReports;
+  }
+
   public boolean isDetectInlinedCode() {
     return this.detectInlinedCode;
   }
@@ -721,6 +734,7 @@ public class ReportOptions {
             .add("fullMutationMatrix=" + fullMutationMatrix)
             .add("mutationUnitSize=" + mutationUnitSize)
             .add("shouldCreateTimestampedReports=" + shouldCreateTimestampedReports)
+            .add("reproducibleReports=" + reproducibleReports)
             .add("detectInlinedCode=" + detectInlinedCode)
             .add("exportLineCoverage=" + exportLineCoverage)
             .add("mutationThreshold=" + mutationThreshold)
