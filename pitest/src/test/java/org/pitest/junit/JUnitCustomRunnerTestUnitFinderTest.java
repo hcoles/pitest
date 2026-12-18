@@ -360,6 +360,90 @@ public class JUnitCustomRunnerTestUnitFinderTest {
     assertThat(actual).isEmpty();
   }
 
+  public static class RenamedOwnSuiteMethod extends TestCase {
+
+    public static TestSuite suite() {
+      final TestSuite suite = new TestSuite(RenamedOwnSuiteMethod.class);
+      suite.setName("Renamed Suite");
+      return suite;
+    }
+
+    public void testOne() {
+
+    }
+
+    public void testTwo() {
+
+    }
+
+  }
+
+  @Test
+  public void shouldFindTestsInClassWithARenamedSuiteMethodThatReturnsItself() {
+    final Collection<TestUnit> actual = findWithTestee(RenamedOwnSuiteMethod.class);
+    assertThat(actual).hasSize(2);
+  }
+
+  public static class RenamedSuiteMethod extends TestCase {
+
+    public static TestSuite suite() {
+      final TestSuite suite = new TestSuite(JUnit3Test.class);
+      suite.setName("Renamed Aggregate Suite");
+      return suite;
+    }
+
+  }
+
+  @Test
+  public void shouldNotFindTestsInClassWithARenamedSuiteMethodThatReturnsOthersClasses() {
+    final Collection<TestUnit> actual = findWithTestee(RenamedSuiteMethod.class);
+    assertThat(actual).isEmpty();
+  }
+
+  public static class OtherJUnit3Test extends TestCase {
+
+    public OtherJUnit3Test(final String name) {
+      super(name);
+    }
+
+    public void testOther() {
+
+    }
+
+  }
+
+  public static class MixedSuiteMethod extends TestCase {
+
+    public MixedSuiteMethod(final String name) {
+      super(name);
+    }
+
+    public static TestSuite suite() {
+      final TestSuite suite = new TestSuite();
+      suite.setName("Mixed Suite");
+      suite.addTest(new OtherJUnit3Test("testOther"));
+      suite.addTest(new MixedSuiteMethod("testOne"));
+      return suite;
+    }
+
+    public void testOne() {
+
+    }
+
+  }
+
+  @Test
+  public void shouldFindTestsInClassWithASuiteMethodContainingItsOwnTestsAndOthers() {
+    final Collection<TestUnit> actual = findWithTestee(MixedSuiteMethod.class);
+    assertThat(actual).hasSize(2);
+  }
+
+  @Test
+  public void shouldFindTestUnitsInPlainJUnit3Class() {
+    final Collection<TestUnit> actual = findWithTestee(JUnit3Test.class);
+    assertThat(actual).hasSize(1);
+  }
+
   @Test
   public void willFindSingleTestUnitInJUnitParamsTest() {
     final Collection<TestUnit> actual = findWithTestee(JUnitParamsTest.class);
