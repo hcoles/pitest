@@ -109,4 +109,56 @@ public class GlobTest {
     assertThat(glob.matches("some path")).isFalse();
   }
 
+  @Test
+  public void treatsPlusAsRegexQuantifierInTildeMode() {
+    final Glob glob = new Glob("~a+b");
+    assertThat(glob.matches("aaab")).isTrue();
+    assertThat(glob.matches("a+b")).isFalse();
+  }
+
+  @Test
+  public void treatsDigitClassAndPlusAsRegexInTildeMode() {
+    final Glob glob = new Glob("~\\d+");
+    assertThat(glob.matches("123")).isTrue();
+    assertThat(glob.matches("12a")).isFalse();
+    assertThat(glob.matches("\\d+")).isFalse();
+  }
+
+  @Test
+  public void matchesClassNameWithRegexPlusInTildeMode() {
+    final Glob glob = new Glob("~com\\.example\\.[A-Z][A-Za-z0-9_]+");
+    assertThat(glob.matches("com.example.Foo")).isTrue();
+    assertThat(glob.matches("com.example.Foo+")).isFalse();
+  }
+
+  @Test
+  public void matchesNestedClassWithRegexDollarAndPlusInTildeMode() {
+    final Glob glob = new Glob("~com\\.example\\.[A-Z][A-Za-z0-9_]*\\$[A-Za-z0-9_][A-Za-z0-9_]*");
+    assertThat(glob.matches("com.example.Foo$Bar")).isTrue();
+    assertThat(glob.matches("com.example.FooBar")).isFalse();
+
+    final Glob withPlus = new Glob("~com\\.example\\.[A-Z][A-Za-z0-9_]*\\$[A-Za-z0-9_]+");
+    assertThat(withPlus.matches("com.example.Foo$Bar")).isTrue();
+    assertThat(withPlus.matches("com.example.Foo$")).isFalse();
+  }
+
+  @Test
+  public void keepsPlusLiteralInGlobMode() {
+    final Glob glob = new Glob("foo+bar");
+    assertThat(glob.matches("foo+bar")).isTrue();
+    assertThat(glob.matches("foooobar")).isFalse();
+    assertThat(glob.matches("foobar")).isFalse();
+  }
+
+  @Test
+  public void keepsRegexSpecialCharsInTildeMode() {
+    final Glob glob = new Glob("~(a|b)+");
+    assertThat(glob.matches("abab")).isTrue();
+    assertThat(glob.matches("(a|b)+")).isFalse();
+
+    final Glob brackets = new Glob("~[ab]+");
+    assertThat(brackets.matches("aab")).isTrue();
+    assertThat(brackets.matches("[ab]+")).isFalse();
+  }
+
 }
