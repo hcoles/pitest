@@ -33,7 +33,9 @@ public enum Help {
   BAD_FILTER(
       "The supplied filter would cause PIT to try and mutate itself. This will lead to many wasted hours of confusion and debugging. You have better things to do with your life so please don't do this again."), //
   UNKNOWN_MUTATOR(
-      "Mutator or group %s is unknown. Check PIT configuration and try again."),
+      "Mutator or group %s is unknown.%s Check that the name is spelled correctly. Mutators supplied by a plugin are only"
+      + " available when the plugin is on the classpath PIT runs with (for build tools, a dependency of the PIT build"
+      + " plugin rather than of the project under test)."),
   NO_JUNIT_EXCLUDE_RUNNERS(
       "Exclude Runners option requires JUnit 4.6 or above.");
 
