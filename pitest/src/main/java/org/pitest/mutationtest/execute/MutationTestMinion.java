@@ -30,6 +30,7 @@ import org.pitest.testapi.Configuration;
 import org.pitest.testapi.TestUnit;
 import org.pitest.testapi.execute.FindTestUnits;
 import org.pitest.util.ExitCode;
+import org.pitest.util.InterruptSafeStreams;
 import org.pitest.util.IsolationUtils;
 import org.pitest.util.Log;
 import org.pitest.util.SafeDataInputStream;
@@ -141,10 +142,13 @@ public class MutationTestMinion {
     SocketChannel s = null;
     try {
       s = SocketChannel.open(UnixDomainSocketAddress.of(args[0]));
+      // Shielded from the interrupt flag - code under test may leave it set on
+      // the thread that later reports results back to the parent process.
       final SafeDataInputStream dis = new SafeDataInputStream(
-          Channels.newInputStream(s));
+          InterruptSafeStreams.makeInterruptSafe(Channels.newInputStream(s)));
 
-      final Reporter reporter = new DefaultReporter(Channels.newOutputStream(s));
+      final Reporter reporter = new DefaultReporter(
+          InterruptSafeStreams.makeInterruptSafe(Channels.newOutputStream(s)));
       addMemoryWatchDog(reporter);
       final ClientPluginServices plugins = ClientPluginServices.makeForContextLoader();
       final MinionSettings factory = new MinionSettings(plugins);

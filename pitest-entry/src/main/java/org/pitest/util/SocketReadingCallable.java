@@ -27,6 +27,20 @@ class SocketReadingCallable implements Callable<ExitCode> {
 
   @Override
   public ExitCode call() throws Exception {
+    // Streams and accept() on an interruptible channel close the channel when
+    // used by a thread that has its interrupt flag set, which would kill both
+    // directions of the conversation with the minion (see
+    // InterruptSafeStreams). Clear the flag for the duration of the
+    // conversation and restore it afterwards.
+    final boolean wasInterrupted = InterruptSafeStreams.clearInterruptFlag();
+    try {
+      return communicate();
+    } finally {
+      InterruptSafeStreams.restoreInterruptFlag(wasInterrupted);
+    }
+  }
+
+  private ExitCode communicate() throws Exception {
     try (SocketChannel clientSocket = this.socket.accept()) {
       try (BufferedInputStream bif = new BufferedInputStream(
           Channels.newInputStream(clientSocket))) {

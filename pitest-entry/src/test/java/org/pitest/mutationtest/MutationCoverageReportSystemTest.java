@@ -39,6 +39,8 @@ import com.example.KeepAliveNonDaemon;
 import com.example.classloaders.MuteeInOtherClassloader;
 import com.example.classloaders.MuteeInOtherClassloaderPooledTest;
 import com.example.classloaders.MuteeInOtherClassloaderTest;
+import com.example.threads.InterruptsCurrentThread;
+import com.example.threads.InterruptsCurrentThreadTest;
 import org.junit.Before;
 import org.junit.Test;
 import org.junit.experimental.categories.Category;
@@ -138,6 +140,17 @@ public class MutationCoverageReportSystemTest extends ReportTestBase {
     this.data.setTargetClasses(asList("com.example.FullyCovered*"));
     this.data
     .setTargetTests(predicateFor(com.example.SuiteForFullyCovered.class));
+    createAndRun();
+    verifyResults(KILLED);
+  }
+
+  @Test
+  public void shouldReportResultsWhenTestsLeaveTheThreadInterrupted() {
+    // the minion reports each mutation from the same thread that ran the test,
+    // which this test leaves with its interrupt flag set
+    this.data.setTargetClasses(asGlobs(InterruptsCurrentThread.class));
+    this.data.setTargetTests(predicateFor(InterruptsCurrentThreadTest.class));
+    this.data.setVerbosity(Verbosity.VERBOSE);
     createAndRun();
     verifyResults(KILLED);
   }

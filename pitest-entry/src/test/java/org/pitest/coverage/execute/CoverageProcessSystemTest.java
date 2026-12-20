@@ -8,6 +8,9 @@ import com.example.coverage.execute.samples.exceptions.ThrowsExceptionFromLargeM
 import com.example.coverage.execute.samples.exceptions.ThrowsExceptionInFinallyBlockTestee;
 import com.example.coverage.execute.samples.exceptions.ThrowsExceptionTestee;
 import com.example.coverage.execute.samples.executionindiscovery.AnExecutingTest;
+import com.example.coverage.execute.samples.interrupt.InterruptedThreadLoadsClassTest;
+import com.example.coverage.execute.samples.interrupt.InterruptedThreadTestee;
+import com.example.coverage.execute.samples.interrupt.LeavesRunningThreadInterruptedTest;
 import com.example.coverage.execute.samples.simple.ParentChildInitializationTest;
 import com.example.coverage.execute.samples.simple.Testee;
 import com.example.coverage.execute.samples.simple.Testee2;
@@ -259,6 +262,23 @@ public class CoverageProcessSystemTest {
     final List<CoverageResult> coveredClasses = runCoverageForTest(AnExecutingTest.class);
     assertThat(coveredClasses)
             .anyMatch(coverageFor(ClassName.fromString("com.example.coverage.execute.samples.executionindiscovery.ATesteeClass")));
+  }
+
+  @Test
+  public void survivesClassesBeingLoadedOnInterruptedThreads() throws Exception {
+    final List<CoverageResult> coveredClasses = runCoverageForTest(InterruptedThreadLoadsClassTest.class);
+    assertThat(coveredClasses).hasSize(1);
+    assertThat(coveredClasses).noneMatch(failingTest());
+  }
+
+  @Test
+  public void reportsCoverageWhenTestsLeaveTheThreadInterrupted() throws Exception {
+    final List<CoverageResult> coveredClasses = runCoverageForTest(LeavesRunningThreadInterruptedTest.class);
+    assertThat(coveredClasses).hasSize(1);
+    assertThat(coveredClasses).noneMatch(failingTest());
+    // the coverage report is written after the test has returned, from the same
+    // thread the test ran on - one now carrying a set interrupt flag
+    assertThat(coveredClasses).anyMatch(coverageFor(InterruptedThreadTestee.class));
   }
 
   private Predicate<CoverageResult> failingTest() {
