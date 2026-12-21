@@ -215,9 +215,12 @@ public class JUnitCustomRunnerTestUnitFinder implements TestUnitFinder {
   private boolean isJUnitThreeSuiteMethodNotForOwnClass(final Runner runner,
       final String className) {
     // use strings in case this hack blows up due to internal junit change
+    final Description description = runner.getDescription();
     return runner.getClass().getName()
         .equals("org.junit.internal.runners.SuiteMethod")
-        && !runner.getDescription().getClassName().equals(className);
+        && !description.getClassName().equals(className)
+        && description.getChildren().stream()
+            .noneMatch(child -> child.getClassName().equals(className));
   }
 
   private List<TestUnit> splitIntoFilteredUnits(final Description description) {
