@@ -8,6 +8,11 @@ Read all about it at https://pitest.org
 
 ## Releases
 
+## 1.31.1
+
+* #1522 Raise ASM compute limits for large methods (thanks @andres-sacco)
+* #1530 Fix 1.30.0 regression - handle thread interrupt flag
+
 ## 1.31.0
 
 * #1510 Jackson-dataformat-xml CVE-2026-110879  (thanks @smurf667)
