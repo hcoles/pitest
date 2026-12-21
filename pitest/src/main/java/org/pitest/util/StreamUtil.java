@@ -28,21 +28,25 @@ public abstract class StreamUtil {
 
   private static void copy(final InputStream input, final OutputStream output)
       throws IOException {
-    //Ensure that this thread does not have the "interrupted" flag set, otherwise
-    //the NIO calls will throw an java.nio.channels.ClosedByInterruptException
-    Thread.interrupted();
-
-    final ReadableByteChannel src = Channels.newChannel(input);
-    final WritableByteChannel dest = Channels.newChannel(output);
-    final ByteBuffer buffer = ByteBuffer.allocateDirect(16 * 1024);
-    while (src.read(buffer) != -1) {
-      ((Buffer)buffer).flip();
-      dest.write(buffer);
-      buffer.compact();
-    }
-    buffer.flip();
-    while (buffer.hasRemaining()) {
-      dest.write(buffer);
+    // Ensure that this thread does not have the "interrupted" flag set, otherwise
+    // the NIO calls will throw an java.nio.channels.ClosedByInterruptException.
+    // The flag is restored afterwards so the caller does not lose its interrupt.
+    final boolean wasInterrupted = InterruptSafeStreams.clearInterruptFlag();
+    try {
+      final ReadableByteChannel src = Channels.newChannel(input);
+      final WritableByteChannel dest = Channels.newChannel(output);
+      final ByteBuffer buffer = ByteBuffer.allocateDirect(16 * 1024);
+      while (src.read(buffer) != -1) {
+        ((Buffer)buffer).flip();
+        dest.write(buffer);
+        buffer.compact();
+      }
+      buffer.flip();
+      while (buffer.hasRemaining()) {
+        dest.write(buffer);
+      }
+    } finally {
+      InterruptSafeStreams.restoreInterruptFlag(wasInterrupted);
     }
   }
 }

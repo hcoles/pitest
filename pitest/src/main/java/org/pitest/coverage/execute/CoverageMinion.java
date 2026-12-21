@@ -28,6 +28,7 @@ import org.pitest.testapi.TestUnit;
 import org.pitest.testapi.TestUnitExecutionListener;
 import org.pitest.testapi.execute.FindTestUnits;
 import org.pitest.util.ExitCode;
+import org.pitest.util.InterruptSafeStreams;
 import org.pitest.util.Log;
 import org.pitest.util.SafeDataInputStream;
 import sun.pitest.CodeCoverageStore;
@@ -63,15 +64,18 @@ public class CoverageMinion {
 
       s = SocketChannel.open(UnixDomainSocketAddress.of(args[0]));
 
+      // The streams used to talk to the parent are shielded from the interrupt
+      // flag, as tests running in this process may leave it set on the thread
+      // that later reports results.
       final SafeDataInputStream dis = new SafeDataInputStream(
-          Channels.newInputStream(s));
+          InterruptSafeStreams.makeInterruptSafe(Channels.newInputStream(s)));
 
       final CoverageOptions paramsFromParent = dis.read(CoverageOptions.class);
 
       configureVerbosity(paramsFromParent);
 
       invokeQueue = new CoveragePipe(new BufferedOutputStream(
-          Channels.newOutputStream(s)));
+          InterruptSafeStreams.makeInterruptSafe(Channels.newOutputStream(s))));
 
       CodeCoverageStore.init(invokeQueue);
 

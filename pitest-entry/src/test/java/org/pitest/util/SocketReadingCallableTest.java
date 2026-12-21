@@ -79,11 +79,79 @@ public class SocketReadingCallableTest {
   }
 
   @Test
+  public void shouldSendDataToAMinionWhenCalledByAThreadThatHasBeenInterrupted() throws Exception {
+    sendExitCode(ExitCode.TIMEOUT);
+    assertThat(callWithClientOnInterruptedThread()).isEqualTo(ExitCode.TIMEOUT);
+    verify(this.sendDataSideEffect).accept(any(SafeDataOutputStream.class));
+  }
+
+  @Test
+  public void shouldReceiveResultsFromAMinionWhenCalledByAThreadThatHasBeenInterrupted() throws Exception {
+    final SafeDataOutputStream dos = new SafeDataOutputStream(this.o);
+    dos.writeByte(Id.DESCRIBE);
+    dos.writeByte(Id.DONE);
+    dos.writeInt(ExitCode.OK.getCode());
+    callWithClientOnInterruptedThread();
+    verify(this.receiveStrategy, times(1)).apply(anyByte(),
+        any(SafeDataInputStream.class));
+  }
+
+  @Test
   public void shouldRemoveSocketFileWhenDone() throws Exception {
     final Path path = SocketFinder.pathOf(this.socket);
     sendExitCode(ExitCode.OK);
     callWithClient();
     assertThat(Files.exists(path)).isFalse();
+  }
+
+  /**
+   * Runs the callable on a thread that already has its interrupt flag set, as
+   * happens when a thread is interrupted before it talks to a minion. Streams
+   * obtained from an interruptible channel close the channel in that
+   * situation, so both directions of the conversation fail.
+   */
+  private ExitCode callWithClientOnInterruptedThread() throws Exception {
+    final Path path = SocketFinder.pathOf(this.socket);
+    final Thread client = new Thread(() -> {
+      try (SocketChannel c = SocketChannel
+          .open(UnixDomainSocketAddress.of(path))) {
+        Channels.newOutputStream(c).write(this.o.toByteArray());
+        // keep the channel open until the server has sent its data and closed
+        Channels.newInputStream(c).readAllBytes();
+      } catch (final IOException e) {
+        throw new RuntimeException(e);
+      }
+    });
+    client.start();
+
+    final ExitCode[] received = new ExitCode[1];
+    final Throwable[] thrown = new Throwable[1];
+    final boolean[] stillInterrupted = new boolean[1];
+    final Thread caller = new Thread(() -> {
+      Thread.currentThread().interrupt();
+      try {
+        received[0] = this.testee.call();
+      } catch (final Throwable t) {
+        thrown[0] = t;
+      }
+      stillInterrupted[0] = Thread.currentThread().isInterrupted();
+    });
+    caller.start();
+    caller.join();
+    client.join();
+
+    if (thrown[0] != null) {
+      rethrow(thrown[0]);
+    }
+    assertThat(stillInterrupted[0]).isTrue();
+    return received[0];
+  }
+
+  private void rethrow(final Throwable t) throws Exception {
+    if (t instanceof Exception) {
+      throw (Exception) t;
+    }
+    throw new RuntimeException(t);
   }
 
   private ExitCode callWithClient() throws Exception {
