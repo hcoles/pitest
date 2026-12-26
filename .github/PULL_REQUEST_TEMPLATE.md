@@ -15,8 +15,9 @@ Please read [CONTRIBUTING.md](../CONTRIBUTING.md) first.
 
 All boxes must be ticked by a human.
 
+- [ ] The **problem** being addressed is clearly described
 - [ ] A human has verified that the desribed problem is real and valid
-- [ ] A human has tested that this PR fixes the issue
+- [ ] A human has tested that this PR fixes the issue and described how they have assesed this
 - [ ] A human has reviewed all of the code in this PR
 - [ ] I have disclosed any use of AI above
 - [ ] I understand that by creating this PR I transfer copyright of my contribution to the project owner (see CONTRIBUTING.md)
