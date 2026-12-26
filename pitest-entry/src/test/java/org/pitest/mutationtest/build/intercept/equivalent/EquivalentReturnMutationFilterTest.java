@@ -73,6 +73,80 @@ public class EquivalentReturnMutationFilterTest {
   }
 
   @Test
+  public void retainsFalseReturnMutationWhenBranchesShareAReturn() {
+    this.verifier.assertFiltersNMutationFromClass(0, SharedFalseReturn.class);
+  }
+
+  @Test
+  public void retainsTrueReturnMutationWhenBranchesShareAReturn() {
+    this.verifier.assertFiltersNMutationFromClass(0, SharedTrueReturn.class);
+  }
+
+  @Test
+  public void retainsPrimitiveReturnMutationWhenBranchesShareAReturn() {
+    this.verifier.assertFiltersNMutationFromClass(0, SharedPrimitiveReturn.class);
+  }
+
+  @Test
+  public void retainsBoxedBooleanMutationWhenBranchesShareBoxingInstruction() {
+    this.verifier.assertFiltersNMutationFromClass(0, SharedBoxedBooleanReturn.class);
+  }
+
+  @Test
+  public void retainsPrimitiveReturnMutationFromTableSwitch() {
+    this.verifier.assertFiltersNMutationFromClass(0, SharedTableSwitchReturn.class);
+  }
+
+  @Test
+  public void retainsPrimitiveReturnMutationFromLookupSwitch() {
+    this.verifier.assertFiltersNMutationFromClass(0, SharedLookupSwitchReturn.class);
+  }
+
+  static class SharedTableSwitchReturn {
+    public int value(int input) {
+      return switch (input) {
+        case 1 -> 2;
+        case 2 -> 3;
+        default -> 0;
+      };
+    }
+  }
+
+  static class SharedLookupSwitchReturn {
+    public int value(int input) {
+      return switch (input) {
+        case -100 -> 2;
+        case 100 -> 3;
+        default -> 0;
+      };
+    }
+  }
+
+  static class SharedPrimitiveReturn {
+    public int zeroOrOne(int value) {
+      return value > 0 ? 1 : 0;
+    }
+  }
+
+  static class SharedBoxedBooleanReturn {
+    public Boolean positive(int value) {
+      return Boolean.valueOf(value > 0);
+    }
+  }
+
+  static class SharedFalseReturn {
+    public boolean positive(int value) {
+      return value > 0;
+    }
+  }
+
+  static class SharedTrueReturn {
+    public boolean nonPositive(int value) {
+      return value > 0 ? false : true;
+    }
+  }
+
+  @Test
   public void filtersEquivalentPrimitiveBooleanTrueMutants() {
     this.verifier.assertFiltersMutationsFromMutator(TRUE_RETURNS.getGloballyUniqueId()
         , ReturnsTrue.class);

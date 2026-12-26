@@ -1,7 +1,10 @@
 package org.pitest.mutationtest.build.intercept.equivalent;
 
 import org.objectweb.asm.tree.AbstractInsnNode;
+import org.objectweb.asm.tree.JumpInsnNode;
 import org.objectweb.asm.tree.LabelNode;
+import org.objectweb.asm.tree.LookupSwitchInsnNode;
+import org.objectweb.asm.tree.TableSwitchInsnNode;
 import org.pitest.bytecode.analysis.MethodTree;
 import org.pitest.mutationtest.build.intercept.MutatorSpecificInterceptor;
 import org.pitest.mutationtest.build.intercept.Region;
@@ -15,8 +18,11 @@ import org.pitest.sequence.SequenceQuery;
 import org.pitest.sequence.Slot;
 import org.pitest.sequence.SlotWrite;
 
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import static java.util.Arrays.asList;
 import static org.pitest.bytecode.analysis.InstructionMatchers.aVariableAccess;
@@ -34,7 +40,8 @@ class EmptyReturnsFilter extends MutatorSpecificInterceptor {
     private static final Slot<Integer> LOCAL_VAR = Slot.create(Integer.class);
 
     private final SequenceQuery<AbstractInsnNode> matches;
-    private final SequenceMatcher<AbstractInsnNode> zeroValues;
+    private final SequenceMatcher<AbstractInsnNode> directZeroValues;
+    private final SequenceMatcher<AbstractInsnNode> indirectZeroValues;
     private final Match<AbstractInsnNode> returnMatch;
 
     EmptyReturnsFilter(SequenceQuery<AbstractInsnNode> matches, Match<AbstractInsnNode> returnMatch, MethodMutatorFactory... mutators) {
@@ -42,7 +49,10 @@ class EmptyReturnsFilter extends MutatorSpecificInterceptor {
 
         this.matches = matches;
         this.returnMatch = returnMatch;
-        this.zeroValues = directValues().or(inDirectValues())
+        this.directZeroValues = directValues()
+                .compile(QueryParams.params(AbstractInsnNode.class)
+                        .withIgnores(notAnInstruction()));
+        this.indirectZeroValues = inDirectValues()
                 .compile(QueryParams.params(AbstractInsnNode.class)
                         .withIgnores(notAnInstruction().or(isA(LabelNode.class)))
                 );
@@ -80,9 +90,39 @@ class EmptyReturnsFilter extends MutatorSpecificInterceptor {
     @Override
     protected List<Region> computeRegions(MethodTree method) {
         Context context = Context.start();
-        return zeroValues.contextMatches(method.instructions(), context).stream()
-                .map(c -> new Region(c.retrieve(AVOID.read()).get(), c.retrieve(AVOID.read()).get()))
+        Set<LabelNode> branchTargets = branchTargets(method);
+        // A jump into the middle of a direct return pattern can bypass the
+        // constant producer (e.g. the shared IRETURN of a boolean expression).
+        // Keep actual control-flow entry labels, but discard debug-only labels.
+        List<AbstractInsnNode> directInstructions = method.instructions().stream()
+                .filter(n -> !(n instanceof LabelNode) || branchTargets.contains(n))
                 .collect(Collectors.toList());
+        return Stream.concat(
+                        directZeroValues.contextMatches(directInstructions, context).stream(),
+                        indirectZeroValues.contextMatches(method.instructions(), context).stream())
+                .map(c -> c.retrieve(AVOID.read()).get())
+                .distinct()
+                .map(n -> new Region(n, n))
+                .collect(Collectors.toList());
+    }
+
+    private static Set<LabelNode> branchTargets(MethodTree method) {
+        Set<LabelNode> targets = new HashSet<>();
+        for (AbstractInsnNode instruction : method.instructions()) {
+            if (instruction instanceof JumpInsnNode) {
+                targets.add(((JumpInsnNode) instruction).label);
+            } else if (instruction instanceof TableSwitchInsnNode) {
+                TableSwitchInsnNode table = (TableSwitchInsnNode) instruction;
+                targets.add(table.dflt);
+                targets.addAll(table.labels);
+            } else if (instruction instanceof LookupSwitchInsnNode) {
+                LookupSwitchInsnNode lookup = (LookupSwitchInsnNode) instruction;
+                targets.add(lookup.dflt);
+                targets.addAll(lookup.labels);
+            }
+        }
+        method.rawNode().tryCatchBlocks.forEach(block -> targets.add(block.handler));
+        return targets;
     }
 
     private static Match<AbstractInsnNode> aStoreTo(Slot<Integer> variable) {
