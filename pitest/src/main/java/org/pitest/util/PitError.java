@@ -14,6 +14,7 @@
  */
 package org.pitest.util;
 
+import java.io.Serial;
 import java.lang.management.ManagementFactory;
 import java.lang.management.RuntimeMXBean;
 import java.util.List;
@@ -23,6 +24,7 @@ import org.pitest.functional.FCollection;
 
 public final class PitError extends RuntimeException {
 
+  @Serial
   private static final long serialVersionUID = 1L;
 
   public PitError(final String message, final Throwable cause) {

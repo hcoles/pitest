@@ -3,7 +3,6 @@ package org.pitest.plugin.export;
 import java.io.CharArrayWriter;
 import java.io.IOException;
 import java.io.PrintWriter;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.FileSystem;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -103,13 +102,13 @@ public class MutantExportInterceptor implements MutationInterceptor {
       reader.accept(new TraceClassVisitor(null, new Textifier(), new PrintWriter(
           buffer)), ClassReader.EXPAND_FRAMES);
       final Path outFile = folder.resolve(this.currentClass.asJavaName() + ".txt");
-      Files.write(outFile, Collections.singleton(buffer.toString()), StandardCharsets.UTF_8, StandardOpenOption.CREATE);
+      Files.write(outFile, Collections.singleton(buffer.toString()), StandardOpenOption.CREATE);
   }
 
   private void writeDetailsToDisk(MutationDetails md,
       Path mutantFolder) throws IOException  {
     final Path outFile = mutantFolder.resolve("details.txt");
-    Files.write(outFile, Collections.singleton(md.toString()), StandardCharsets.UTF_8, StandardOpenOption.CREATE);
+    Files.write(outFile, Collections.singleton(md.toString()), StandardOpenOption.CREATE);
   }
 
   @Override

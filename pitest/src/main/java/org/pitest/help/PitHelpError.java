@@ -14,8 +14,11 @@
  */
 package org.pitest.help;
 
+import java.io.Serial;
+
 public class PitHelpError extends RuntimeException {
 
+  @Serial
   private static final long serialVersionUID = 1L;
 
   public PitHelpError(final Help message, final Object... params) {

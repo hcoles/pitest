@@ -14,6 +14,7 @@
  */
 package org.pitest.mutationtest.engine;
 
+import java.io.Serial;
 import java.io.Serializable;
 import java.util.Objects;
 
@@ -25,6 +26,7 @@ import org.pitest.classinfo.ClassName;
  */
 public final class Location implements Comparable<Location>, Serializable  {
 
+  @Serial
   private static final long serialVersionUID = 1L;
 
   private final ClassName  clazz;

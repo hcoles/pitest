@@ -41,7 +41,6 @@ import org.pitest.util.Verbosity;
 import java.io.File;
 import java.nio.file.FileSystems;
 import java.nio.file.Path;
-import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
@@ -585,7 +584,7 @@ public class MojoToReportOptionsConverter {
 
   private Collection<Path> stringsToPaths(final List<String> sourceRoots) {
     return sourceRoots.stream()
-            .map(Paths::get)
+            .map(Path::of)
             .collect(Collectors.toList());
   }
 

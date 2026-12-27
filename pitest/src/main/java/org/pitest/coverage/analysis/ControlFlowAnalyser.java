@@ -48,8 +48,7 @@ public class ControlFlowAnalyser {
 
       final AbstractInsnNode ins = mn.instructions.get(i);
 
-      if (ins instanceof LineNumberNode) {
-        final LineNumberNode lnn = (LineNumberNode) ins;
+      if (ins instanceof LineNumberNode lnn) {
         blockLines.add(lnn.line);
         lastLine = lnn.line;
       } else if (jumpTargets.contains(ins) && (blockStart != i)) {
@@ -131,14 +130,12 @@ public class ControlFlowAnalyser {
   private static Set<LabelNode> findJumpTargets(final InsnList instructions) {
     final Set<LabelNode> jumpTargets = new HashSet<>();
     for (AbstractInsnNode o : instructions) {
-      if (o instanceof JumpInsnNode) {
-        jumpTargets.add(((JumpInsnNode) o).label);
-      } else if (o instanceof TableSwitchInsnNode) {
-        final TableSwitchInsnNode twn = (TableSwitchInsnNode) o;
+      if (o instanceof JumpInsnNode node) {
+        jumpTargets.add(node.label);
+      } else if (o instanceof TableSwitchInsnNode twn) {
         jumpTargets.add(twn.dflt);
         jumpTargets.addAll(twn.labels);
-      } else if (o instanceof LookupSwitchInsnNode) {
-        final LookupSwitchInsnNode lsn = (LookupSwitchInsnNode) o;
+      } else if (o instanceof LookupSwitchInsnNode lsn) {
         jumpTargets.add(lsn.dflt);
         jumpTargets.addAll(lsn.labels);
       }

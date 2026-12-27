@@ -14,6 +14,7 @@
  */
 package org.pitest.mutationtest.engine;
 
+import java.io.Serial;
 import java.io.Serializable;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -32,6 +33,7 @@ import static java.util.Collections.singletonList;
  */
 public final class MutationDetails implements Serializable {
 
+  @Serial
   private static final long serialVersionUID = 1L;
 
   private final MutationIdentifier  id;

@@ -123,8 +123,8 @@ public enum BigIntegerMutator implements MethodMutatorFactory {
       Object[] methodArgs = new Object[bootstrapMethodArguments.length];
       for (int i = 0; i < bootstrapMethodArguments.length; i++) {
         Object bootstrapMethodArgument = bootstrapMethodArguments[i];
-        if (bootstrapMethodArgument instanceof Handle) {
-          methodArgs[i] = mutateHandle((Handle) bootstrapMethodArgument);
+        if (bootstrapMethodArgument instanceof Handle handle) {
+          methodArgs[i] = mutateHandle(handle);
         } else {
           methodArgs[i] = bootstrapMethodArgument;
         }

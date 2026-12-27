@@ -14,6 +14,7 @@
  */
 package org.pitest.mutationtest;
 
+import java.io.Serial;
 import java.io.Serializable;
 import java.util.Collections;
 import java.util.List;
@@ -22,6 +23,7 @@ import java.util.Optional;
 
 public final class MutationStatusTestPair implements Serializable {
 
+  @Serial
   private static final long serialVersionUID = 1L;
 
   private final int             numberOfTestsRun;

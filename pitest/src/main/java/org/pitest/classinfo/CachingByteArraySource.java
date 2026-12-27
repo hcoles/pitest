@@ -1,5 +1,6 @@
 package org.pitest.classinfo;
 
+import java.io.Serial;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
@@ -35,6 +36,7 @@ class FixedSizeHashMap<K,V> extends LinkedHashMap<K,V> {
   FixedSizeHashMap(int maxsize) {
     this.maxsize = maxsize;
   }
+  @Serial
   private static final long serialVersionUID = 2648931151905594122L;
   @Override
   protected boolean removeEldestEntry(Map.Entry <K,V> eldest) {

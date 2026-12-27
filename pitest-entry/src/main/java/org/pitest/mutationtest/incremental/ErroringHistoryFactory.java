@@ -12,8 +12,10 @@ import java.util.Optional;
 public class ErroringHistoryFactory implements HistoryFactory {
     @Override
     public History makeHistory(HistoryParams params, WriterFactory output, Optional<Reader> input) {
-        throw new PitError("\nHistory has been enabled but no history plugin has been installed/activated.\n"
-                + "If you are using https://www.arcmutate.com remember to activate the history plugin with +arcmutate_history");
+        throw new PitError("""
+                
+                History has been enabled but no history plugin has been installed/activated.
+                If you are using https://www.arcmutate.com remember to activate the history plugin with +arcmutate_history""");
     }
 
     @Override

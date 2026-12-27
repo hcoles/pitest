@@ -15,11 +15,13 @@
 
 package org.pitest.coverage;
 
+import java.io.Serial;
 import java.io.Serializable;
 import java.util.Comparator;
 
 class TestInfoNameComparator implements Comparator<TestInfo>, Serializable {
 
+  @Serial
   private static final long serialVersionUID = 1L;
 
   @Override
