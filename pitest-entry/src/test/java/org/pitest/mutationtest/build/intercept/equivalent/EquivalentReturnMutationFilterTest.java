@@ -102,6 +102,42 @@ public class EquivalentReturnMutationFilterTest {
     this.verifier.assertFiltersNMutationFromClass(0, SharedLookupSwitchReturn.class);
   }
 
+  @Test
+  public void retainsNullReturnMutationWhenBranchesShareAReturn() {
+    this.verifier.assertFiltersNMutationFromClass(0, SharedNullReturn.class);
+  }
+
+  @Test
+  public void retainsEmptyListReturnMutationWhenBranchesShareAReturn() {
+    this.verifier.assertFiltersNMutationFromClass(0, SharedEmptyListReturn.class);
+  }
+
+  @Test
+  public void filtersConstantReturnedAfterBranchTarget() {
+    this.verifier.assertFiltersNMutationFromClass(1, ConstantReturnedAfterBranch.class);
+  }
+
+  static class SharedNullReturn {
+    public Object valueOrNull(boolean flag, Object value) {
+      return flag ? value : null;
+    }
+  }
+
+  static class SharedEmptyListReturn {
+    public java.util.List<String> listOrEmpty(boolean flag, java.util.List<String> value) {
+      return flag ? value : java.util.Collections.emptyList();
+    }
+  }
+
+  static class ConstantReturnedAfterBranch {
+    public int zero(boolean flag) {
+      if (flag) {
+        System.out.println("x");
+      }
+      return 0;
+    }
+  }
+
   static class SharedTableSwitchReturn {
     public int value(int input) {
       return switch (input) {

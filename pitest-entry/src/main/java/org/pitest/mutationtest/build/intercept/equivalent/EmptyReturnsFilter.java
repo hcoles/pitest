@@ -37,6 +37,10 @@ import static org.pitest.sequence.Result.result;
 class EmptyReturnsFilter extends MutatorSpecificInterceptor {
 
     private static final Slot<AbstractInsnNode> AVOID = Slot.create(AbstractInsnNode.class);
+
+    // control flow entry points
+    private static final Slot<Set<LabelNode>> BRANCH_TARGETS = Slot.createSet(LabelNode.class);
+
     private static final Slot<Integer> LOCAL_VAR = Slot.create(Integer.class);
 
     private final SequenceQuery<AbstractInsnNode> matches;
@@ -51,11 +55,19 @@ class EmptyReturnsFilter extends MutatorSpecificInterceptor {
         this.returnMatch = returnMatch;
         this.directZeroValues = directValues()
                 .compile(QueryParams.params(AbstractInsnNode.class)
-                        .withIgnores(notAnInstruction()));
+                        .withIgnores(notAnInstruction().or(debugOnlyLabel())));
         this.indirectZeroValues = inDirectValues()
                 .compile(QueryParams.params(AbstractInsnNode.class)
                         .withIgnores(notAnInstruction().or(isA(LabelNode.class)))
                 );
+    }
+
+    // A jump into the middle of a direct return pattern can bypass the
+    // constant producer (e.g. the shared IRETURN of a boolean expression).
+    // Labels that are control flow entry points must therefore not be skipped.
+    private static Match<AbstractInsnNode> debugOnlyLabel() {
+        return (c, n) -> result(n instanceof LabelNode
+                && c.retrieve(BRANCH_TARGETS.read()).filter(t -> t.contains(n)).isEmpty(), c);
     }
 
     private SequenceQuery<AbstractInsnNode> directValues() {
@@ -90,15 +102,9 @@ class EmptyReturnsFilter extends MutatorSpecificInterceptor {
     @Override
     protected List<Region> computeRegions(MethodTree method) {
         Context context = Context.start();
-        Set<LabelNode> branchTargets = branchTargets(method);
-        // A jump into the middle of a direct return pattern can bypass the
-        // constant producer (e.g. the shared IRETURN of a boolean expression).
-        // Keep actual control-flow entry labels, but discard debug-only labels.
-        List<AbstractInsnNode> directInstructions = method.instructions().stream()
-                .filter(n -> !(n instanceof LabelNode) || branchTargets.contains(n))
-                .collect(Collectors.toList());
+        Context directContext = context.store(BRANCH_TARGETS.write(), branchTargets(method));
         return Stream.concat(
-                        directZeroValues.contextMatches(directInstructions, context).stream(),
+                        directZeroValues.contextMatches(method.instructions(), directContext).stream(),
                         indirectZeroValues.contextMatches(method.instructions(), context).stream())
                 .map(c -> c.retrieve(AVOID.read()).get())
                 .distinct()
@@ -111,12 +117,10 @@ class EmptyReturnsFilter extends MutatorSpecificInterceptor {
         for (AbstractInsnNode instruction : method.instructions()) {
             if (instruction instanceof JumpInsnNode) {
                 targets.add(((JumpInsnNode) instruction).label);
-            } else if (instruction instanceof TableSwitchInsnNode) {
-                TableSwitchInsnNode table = (TableSwitchInsnNode) instruction;
+            } else if (instruction instanceof TableSwitchInsnNode table) {
                 targets.add(table.dflt);
                 targets.addAll(table.labels);
-            } else if (instruction instanceof LookupSwitchInsnNode) {
-                LookupSwitchInsnNode lookup = (LookupSwitchInsnNode) instruction;
+            } else if (instruction instanceof LookupSwitchInsnNode lookup) {
                 targets.add(lookup.dflt);
                 targets.addAll(lookup.labels);
             }
