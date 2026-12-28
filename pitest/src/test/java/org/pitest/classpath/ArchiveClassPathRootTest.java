@@ -19,6 +19,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
+import java.net.URL;
 import java.util.Arrays;
 import java.util.Collection;
 
@@ -35,7 +36,7 @@ public class ArchiveClassPathRootTest {
     // http://johanneslink.net/projects/cpsuite.jsp
     // assume GPL licence for this file. We do not link to any code within it
     // however
-    this.testee = new ArchiveClassPathRoot(new File("mytests.jar"));
+    this.testee = new ArchiveClassPathRoot(new File(getClass().getClassLoader().getResource("mytests.jar").getFile()));
   }
 
   @Test
