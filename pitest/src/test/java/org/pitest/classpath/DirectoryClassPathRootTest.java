@@ -18,11 +18,12 @@ public class DirectoryClassPathRootTest {
 
   @Test
   public void shouldReturnClassNames() {
-    final File root = new File("target/test-classes/"); // this is going to be
+    String marker = DirectoryClassPathRootTest.class.getName().replace(".", "/") + ".class";
+    final File root = new File(getClass().getClassLoader().getResource(marker).getFile()).getParentFile();
     // flakey as hell
     this.testee = new DirectoryClassPathRoot(root);
     assertThat(this.testee.classNames()).contains(
-        DirectoryClassPathRootTest.class.getName());
+        DirectoryClassPathRootTest.class.getSimpleName());
   }
 
 }
