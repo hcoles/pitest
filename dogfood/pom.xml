@@ -1,0 +1,112 @@
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+	<modelVersion>4.0.0</modelVersion>
+	<parent>
+		<groupId>org.pitest</groupId>
+		<artifactId>pitest-parent</artifactId>
+		<version>${revision}</version>
+	</parent>
+	<name>dogfood</name>
+	<artifactId>dogfood</artifactId>
+	<packaging>jar</packaging>
+	<description>Relocated build of the pitest maven plugin (org.pitest -> dogfood.org.pitest) allowing pitest to be run over itself</description>
+	<url>https://pitest.org</url>
+
+	<properties>
+		<maven.deploy.skip>true</maven.deploy.skip>
+	</properties>
+
+	<build>
+		<plugins>
+			<plugin>
+				<artifactId>maven-shade-plugin</artifactId>
+				<executions>
+					<execution>
+						<phase>package</phase>
+						<goals>
+							<goal>shade</goal>
+						</goals>
+						<configuration>
+							<createDependencyReducedPom>false</createDependencyReducedPom>
+							<artifactSet>
+								<includes>
+									<include>org.pitest:*</include>
+								</includes>
+							</artifactSet>
+							<relocations>
+								<relocation>
+									<pattern>org.pitest</pattern>
+									<shadedPattern>dogfood.org.pitest</shadedPattern>
+								</relocation>
+								<!-- bootstrap coverage classes hold static state that would otherwise be shared with the code under test -->
+								<relocation>
+									<pattern>sun.pitest</pattern>
+									<shadedPattern>sun.dogfood.pitest</shadedPattern>
+								</relocation>
+							</relocations>
+							<transformers>
+								<transformer implementation="org.apache.maven.plugins.shade.resource.ServicesResourceTransformer" />
+								<!-- required by the maven plugin's DependencyFilter -->
+								<transformer implementation="org.apache.maven.plugins.shade.resource.ManifestResourceTransformer">
+									<manifestEntries>
+										<Implementation-Title>${project.artifactId}</Implementation-Title>
+										<Implementation-Vendor>${project.groupId}</Implementation-Vendor>
+										<Implementation-Vendor-Id>${project.groupId}</Implementation-Vendor-Id>
+									</manifestEntries>
+								</transformer>
+							</transformers>
+							<filters>
+								<filter>
+									<artifact>*:*</artifact>
+									<excludes>
+										<exclude>META-INF/*.SF</exclude>
+										<exclude>META-INF/*.DSA</exclude>
+										<exclude>META-INF/*.RSA</exclude>
+									</excludes>
+								</filter>
+							</filters>
+						</configuration>
+					</execution>
+				</executions>
+			</plugin>
+			<!-- the plugin descriptor is not rewritten by shade, so patch it after relocation -->
+			<plugin>
+				<groupId>org.apache.maven.plugins</groupId>
+				<artifactId>maven-antrun-plugin</artifactId>
+				<version>3.1.0</version>
+				<executions>
+					<execution>
+						<id>relocate-plugin-descriptor</id>
+						<phase>package</phase>
+						<goals>
+							<goal>run</goal>
+						</goals>
+						<configuration>
+							<target>
+								<property name="work" value="${project.build.directory}/plugin-descriptor" />
+								<property name="jar" value="${project.build.directory}/${project.build.finalName}.jar" />
+								<delete dir="${work}" />
+								<unzip src="${jar}" dest="${work}">
+									<patternset>
+										<include name="META-INF/maven/plugin.xml" />
+									</patternset>
+								</unzip>
+								<replaceregexp file="${work}/META-INF/maven/plugin.xml" match="org\.pitest\." replace="dogfood.org.pitest." flags="g" />
+								<replaceregexp file="${work}/META-INF/maven/plugin.xml" match="&lt;artifactId&gt;pitest-maven&lt;/artifactId&gt;" replace="&lt;artifactId&gt;dogfood&lt;/artifactId&gt;" />
+								<replaceregexp file="${work}/META-INF/maven/plugin.xml" match="&lt;goalPrefix&gt;pitest&lt;/goalPrefix&gt;" replace="&lt;goalPrefix&gt;dogfood&lt;/goalPrefix&gt;" />
+								<jar destfile="${jar}" basedir="${work}" update="true" includes="META-INF/maven/plugin.xml" />
+							</target>
+						</configuration>
+					</execution>
+				</executions>
+			</plugin>
+		</plugins>
+	</build>
+
+	<dependencies>
+		<dependency>
+			<groupId>org.pitest</groupId>
+			<artifactId>pitest-maven</artifactId>
+			<version>${project.version}</version>
+		</dependency>
+	</dependencies>
+</project>
