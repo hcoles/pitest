@@ -206,6 +206,12 @@ public class SettingsFactory {
     return enabledHistory.get(0);
   }
 
+  public void describePluginLocations(Consumer<String> out) {
+    PluginLocations.excludingPitCore()
+            .describe(PluginLocations.allPlugins(this.plugins))
+            .forEach(out);
+  }
+
   public void describeFeatures(Consumer<Feature> enabled, Consumer<Feature> disabled) {
     final FeatureParser parser = new FeatureParser();
     final Collection<ProvidesFeature> available = new ArrayList<>(this.plugins.findFeatures());

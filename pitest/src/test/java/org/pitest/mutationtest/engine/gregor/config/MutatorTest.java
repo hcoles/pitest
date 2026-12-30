@@ -17,11 +17,13 @@ package org.pitest.mutationtest.engine.gregor.config;
 import static java.util.Arrays.asList;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.AssertionsForClassTypes.assertThatCode;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.util.Collection;
 import java.util.List;
 
 import org.junit.Test;
+import org.pitest.help.PitHelpError;
 import org.pitest.mutationtest.engine.gregor.MethodMutatorFactory;
 import org.pitest.mutationtest.engine.gregor.mutators.experimental.ArgumentPropagationMutator;
 import org.pitest.mutationtest.engine.gregor.mutators.InvertNegsMutator;
@@ -200,6 +202,44 @@ public class MutatorTest {
   @Test
   public void excludesGroups() {
     assertThat(parseStrings("DEFAULTS", "STRONGER", "-ALL")).isEmpty();
+  }
+
+  @Test
+  public void unknownMutatorErrorNamesTheMutator() {
+    assertThatThrownBy(() -> parseStrings("NOT_A_REAL_THING"))
+            .isInstanceOf(PitHelpError.class)
+            .hasMessageContaining("Mutator or group NOT_A_REAL_THING is unknown.")
+            .hasMessageContaining("plugin");
+  }
+
+  @Test
+  public void unknownMutatorErrorSuggestsCloseMatches() {
+    assertThatThrownBy(() -> parseStrings("INCREMENT"))
+            .isInstanceOf(PitHelpError.class)
+            .hasMessageContaining("Did you mean INCREMENTS");
+  }
+
+  @Test
+  public void unknownMutatorErrorSuggestsNamesInDifferentCase() {
+    assertThatThrownBy(() -> parseStrings("math"))
+            .hasMessageContaining("Did you mean MATH");
+  }
+
+  @Test
+  public void unknownExcludedMutatorErrorSuggestsCloseMatches() {
+    assertThatThrownBy(() -> parseStrings("DEFAULTS", "-INCREMENT"))
+            .hasMessageContaining("Did you mean INCREMENTS");
+  }
+
+  @Test
+  public void suggestsNothingWhenNoNameIsClose() {
+    assertThat(Mutator.suggestionsFor("COMPLETELY_DIFFERENT", asList("MATH", "INCREMENTS"))).isEmpty();
+  }
+
+  @Test
+  public void suggestsAtMostThreeNamesClosestFirst() {
+    assertThat(Mutator.suggestionsFor("ABC", asList("ABD", "ABC_", "XBC", "AB", "ABCDE")))
+            .isEqualTo(" Did you mean AB or ABC_ or ABD?");
   }
 
   private Collection<MethodMutatorFactory> parseStrings(final String... s) {

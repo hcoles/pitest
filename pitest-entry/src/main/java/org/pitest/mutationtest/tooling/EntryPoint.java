@@ -81,6 +81,8 @@ public class EntryPoint {
 
     updateData(data, settings);
 
+    logPluginLocations(settings);
+
     if ((data.getVerbosity() == VERBOSE) || (data.getVerbosity() == VERBOSE_NO_SPINNER)) {
       Log.getLogger().info("Project base directory is " + data.getProjectBase());
       Log.getLogger().info("---------------------------------------------------------------------------");
@@ -171,6 +173,17 @@ public class EntryPoint {
   private void checkMatrixMode(ReportOptions data) {
     if (data.isFullMutationMatrix() && !data.getOutputFormats().contains("XML")) {
       throw new PitError("Full mutation matrix is only supported in the output format XML.");
+    }
+  }
+
+  private void logPluginLocations(SettingsFactory settings) {
+    List<String> locations = new ArrayList<>();
+    settings.describePluginLocations(locations::add);
+    if (locations.isEmpty()) {
+      Log.getLogger().info("No plugins found other than those built into PIT");
+    } else {
+      Log.getLogger().info("Plugins loaded from:");
+      locations.forEach(l -> Log.getLogger().info("  " + l));
     }
   }
 
