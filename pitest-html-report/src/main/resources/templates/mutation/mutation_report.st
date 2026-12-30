@@ -67,7 +67,7 @@ $mutators : { mutator |
 
 <h2>Tests examined</h2>
 <ul>
-$tests:{ test | <li>$test.name$ ($test.time$ ms)</li>}$
+$tests:{ test | <li>$test.name$$if(showTestTimes)$ ($test.time$ ms)$endif$</li>}$
 </ul>
 
 <br/>

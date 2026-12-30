@@ -18,6 +18,7 @@ import org.antlr.stringtemplate.StringTemplate;
 import org.antlr.stringtemplate.StringTemplateGroup;
 import org.pitest.coverage.ClassLines;
 import org.pitest.coverage.ReportCoverage;
+import org.pitest.coverage.TestInfo;
 import org.pitest.mutationtest.ClassMutationResults;
 import org.pitest.mutationtest.MutationResultListener;
 import org.pitest.mutationtest.SourceLocator;
@@ -36,6 +37,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
@@ -66,6 +68,8 @@ public class MutationHtmlReportListener implements MutationResultListener {
 
   private final int thresholdPrecision;
 
+  private final boolean reproducible;
+
   public MutationHtmlReportListener(Charset outputCharset,
                                     ReportCoverage coverage,
                                     ResultOutputStrategy outputStrategy,
@@ -74,6 +78,24 @@ public class MutationHtmlReportListener implements MutationResultListener {
                                     List<BuildMessage> messages,
                                     boolean arcmutateMissing,
                                     int thresholdPrecision,
+                                    SourceLocator... locators) {
+    this(outputCharset, coverage, outputStrategy, mutatorNames, reportCoverage, messages,
+        arcmutateMissing, thresholdPrecision, false, locators);
+  }
+
+  /**
+   * @param reproducible if true, values that change from run to run for the
+   *          same input, such as test timings, are left out of the report
+   */
+  public MutationHtmlReportListener(Charset outputCharset,
+                                    ReportCoverage coverage,
+                                    ResultOutputStrategy outputStrategy,
+                                    Collection<String> mutatorNames,
+                                    boolean reportCoverage,
+                                    List<BuildMessage> messages,
+                                    boolean arcmutateMissing,
+                                    int thresholdPrecision,
+                                    boolean reproducible,
                                     SourceLocator... locators) {
     this.outputCharset = outputCharset;
     this.coverage = coverage;
@@ -85,6 +107,17 @@ public class MutationHtmlReportListener implements MutationResultListener {
     this.messages = messages;
     this.arcmutateMissing = arcmutateMissing;
     this.thresholdPrecision = thresholdPrecision;
+    this.reproducible = reproducible;
+  }
+
+  private Collection<TestInfo> testsToReport(MutationTestSummaryData data) {
+    if (!this.reproducible) {
+      return data.getTests();
+    }
+    // the default order depends on test timings, which vary between runs
+    return data.getTests().stream()
+            .sorted(Comparator.comparing(TestInfo::getName))
+            .collect(Collectors.toList());
   }
 
   private String loadCss() {
@@ -111,7 +144,8 @@ public class MutationHtmlReportListener implements MutationResultListener {
           .getInstanceOf("templates/mutation/mutation_report");
       st.setAttribute("css", this.css);
 
-      st.setAttribute("tests", mutationMetaData.getTests());
+      st.setAttribute("tests", testsToReport(mutationMetaData));
+      st.setAttribute("showTestTimes", !this.reproducible);
 
       st.setAttribute("mutators", mutationMetaData.getMutators());
 

@@ -28,7 +28,8 @@ public class HtmlReportFactory implements MutationResultListenerFactory {
       ListenerArguments args) {
     return new MutationHtmlReportListener(args.data().getOutputEncoding(), args.getCoverage(),
         args.getOutputStrategy(), args.getEngine().getMutatorNames(), args.data().shouldReportCoverage(),
-            args.issues(), args.data().isArcmutateMissing(), args.data().getThresholdPrecision(), args.getLocator());
+            args.issues(), args.data().isArcmutateMissing(), args.data().getThresholdPrecision(),
+            args.data().isReproducibleReports(), args.getLocator());
   }
 
   @Override
