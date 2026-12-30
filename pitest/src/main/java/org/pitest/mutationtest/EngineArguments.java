@@ -1,11 +1,13 @@
 package org.pitest.mutationtest;
 
+import java.io.Serial;
 import java.io.Serializable;
 import java.util.Collection;
 import java.util.Collections;
 
 public class EngineArguments implements Serializable {
 
+  @Serial
   private static final long serialVersionUID = 1L;
 
   private final Collection<String> mutators;

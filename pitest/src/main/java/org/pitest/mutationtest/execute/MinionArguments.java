@@ -14,6 +14,7 @@
  */
 package org.pitest.mutationtest.execute;
 
+import java.io.Serial;
 import java.io.Serializable;
 import java.util.Collection;
 
@@ -26,6 +27,7 @@ import org.pitest.util.Verbosity;
 
 public class MinionArguments implements Serializable {
 
+  @Serial
   private static final long serialVersionUID = 1L;
 
   final Collection<MutationDetails> mutations;

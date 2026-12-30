@@ -110,14 +110,14 @@ public class InlineConstantMutator implements MethodMutatorFactory {
 
     private boolean mutate(final Number constant) {
 
-      if (constant instanceof Integer) {
-        return mutate((Integer) constant);
-      } else if (constant instanceof Long) {
-        return mutate((Long) constant);
-      } else if (constant instanceof Float) {
-        return mutate((Float) constant);
-      } else if (constant instanceof Double) {
-        return mutate((Double) constant);
+      if (constant instanceof Integer integer) {
+        return mutate(integer);
+      } else if (constant instanceof Long long1) {
+        return mutate(long1);
+      } else if (constant instanceof Float float1) {
+        return mutate(float1);
+      } else if (constant instanceof Double double1) {
+        return mutate(double1);
       } else {
         throw new PitError("Unsupported subtype of Number found:"
             + constant.getClass());
@@ -284,8 +284,8 @@ public class InlineConstantMutator implements MethodMutatorFactory {
     @Override
     public void visitLdcInsn(final Object constant) {
       // do not mutate strings or .class here
-      if (constant instanceof Number) {
-        if (mutate((Number) constant)) {
+      if (constant instanceof Number number) {
+        if (mutate(number)) {
             return;
         }
       }

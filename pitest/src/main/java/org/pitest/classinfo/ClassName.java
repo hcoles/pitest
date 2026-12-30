@@ -17,6 +17,7 @@ package org.pitest.classinfo;
 import org.pitest.util.IsolationUtils;
 import org.pitest.util.Log;
 
+import java.io.Serial;
 import java.io.Serializable;
 import java.util.function.Function;
 import java.util.logging.Logger;
@@ -24,6 +25,7 @@ import java.util.stream.Stream;
 
 public final class ClassName implements Comparable<ClassName>, Serializable {
 
+  @Serial
   private static final long serialVersionUID = 1L;
   private static final Logger LOG = Log.getLogger();
 

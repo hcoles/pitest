@@ -1,5 +1,6 @@
 package org.pitest.coverage.execute;
 
+import java.io.Serial;
 import java.io.Serializable;
 import java.util.Collection;
 
@@ -28,6 +29,7 @@ import org.pitest.util.Glob;
 
 public class CoverageOptions implements Serializable {
 
+  @Serial
   private static final long serialVersionUID = 1L;
 
   private final Collection<String>      include;

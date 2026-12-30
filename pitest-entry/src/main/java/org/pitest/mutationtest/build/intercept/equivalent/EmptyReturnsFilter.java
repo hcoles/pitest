@@ -115,8 +115,8 @@ class EmptyReturnsFilter extends MutatorSpecificInterceptor {
     private static Set<LabelNode> branchTargets(MethodTree method) {
         Set<LabelNode> targets = new HashSet<>();
         for (AbstractInsnNode instruction : method.instructions()) {
-            if (instruction instanceof JumpInsnNode) {
-                targets.add(((JumpInsnNode) instruction).label);
+            if (instruction instanceof JumpInsnNode node) {
+                targets.add(node.label);
             } else if (instruction instanceof TableSwitchInsnNode table) {
                 targets.add(table.dflt);
                 targets.addAll(table.labels);

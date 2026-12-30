@@ -1,5 +1,6 @@
 package org.pitest.mutationtest.config;
 
+import java.io.Serial;
 import java.io.Serializable;
 import java.util.Collection;
 import java.util.Collections;
@@ -9,6 +10,7 @@ import org.pitest.testapi.TestGroupConfig;
 
 public class TestPluginArguments implements Serializable {
 
+  @Serial
   private static final long serialVersionUID = 1L;
 
   private final TestGroupConfig groupConfig;

@@ -14,6 +14,7 @@
  */
 package org.pitest.testapi;
 
+import java.io.Serial;
 import java.io.Serializable;
 import java.util.Arrays;
 import java.util.Collections;
@@ -21,6 +22,7 @@ import java.util.List;
 
 public class TestGroupConfig implements Serializable {
 
+  @Serial
   private static final long serialVersionUID = 1L;
 
   private final List<String> excludedGroups;

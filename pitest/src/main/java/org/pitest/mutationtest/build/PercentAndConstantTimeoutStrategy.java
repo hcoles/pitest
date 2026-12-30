@@ -15,10 +15,14 @@
 
 package org.pitest.mutationtest.build;
 
+import java.io.Serial;
+
+
 import org.pitest.mutationtest.TimeoutLengthStrategy;
 
 public class PercentAndConstantTimeoutStrategy implements TimeoutLengthStrategy {
 
+  @Serial
   private static final long serialVersionUID = 1L;
 
   public static final float DEFAULT_FACTOR   = 1.25f;

@@ -76,7 +76,7 @@ public class RecordFilter implements MutationInterceptor {
     }
 
     private boolean hasLine(MethodTree m, int declarationLine) {
-        return m.instructions().stream().anyMatch(n -> n instanceof LineNumberNode && ((LineNumberNode) n).line == declarationLine);
+        return m.instructions().stream().anyMatch(n -> n instanceof LineNumberNode lnn && lnn.line == declarationLine);
     }
 
 
