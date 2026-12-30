@@ -62,6 +62,41 @@ public class LoggingCallsFilterTest {
     assertThat(actual).haveExactly(3, mutantsIn("both"));
   }
 
+  // gh-1313
+  @Test
+  public void shouldFilterCallsToNestedClassesNamedWithDots() {
+    this.testee = new LoggingCallsFilter(Collections.singleton(
+        "org.pitest.mutationtest.build.intercept.logging.CallsNestedClass.Helper"));
+    final Collection<MutationDetails> actual = analyseWithTestee(CallsNestedClass.class);
+    assertThat(actual).doNotHave(mutantsIn("callsHelper"));
+    assertThat(actual).haveAtLeast(1, mutantsIn("noCall"));
+  }
+
+  @Test
+  public void shouldFilterCallsToNestedClassesNamedWithDollar() {
+    this.testee = new LoggingCallsFilter(Collections.singleton(
+        "org.pitest.mutationtest.build.intercept.logging.CallsNestedClass$Helper"));
+    final Collection<MutationDetails> actual = analyseWithTestee(CallsNestedClass.class);
+    assertThat(actual).doNotHave(mutantsIn("callsHelper"));
+    assertThat(actual).haveAtLeast(1, mutantsIn("noCall"));
+  }
+
+  @Test
+  public void shouldFilterCallsToNestedClassesWhenOuterClassConfigured() {
+    this.testee = new LoggingCallsFilter(Collections.singleton(
+        "org.pitest.mutationtest.build.intercept.logging.CallsNestedClass"));
+    final Collection<MutationDetails> actual = analyseWithTestee(CallsNestedClass.class);
+    assertThat(actual).doNotHave(mutantsIn("callsHelper"));
+  }
+
+  @Test
+  public void shouldNotFilterCallsToOtherNestedClasses() {
+    this.testee = new LoggingCallsFilter(Collections.singleton(
+        "org.pitest.mutationtest.build.intercept.logging.CallsNestedClass.Other"));
+    final Collection<MutationDetails> actual = analyseWithTestee(CallsNestedClass.class);
+    assertThat(actual).haveAtLeast(1, mutantsIn("callsHelper"));
+  }
+
   private Condition< MutationDetails> mutantsIn(final String name) {
   return new  Condition< MutationDetails>("mutants in the methed " + name) {
     @Override
@@ -114,5 +149,25 @@ class LogsAndDoesNot {
 
     LOGGER.log(Level.INFO, "lot " + " of " + "string " + "conact " + i);
     return i++;
+  }
+}
+
+class CallsNestedClass {
+
+  public int callsHelper(int i) {
+    return Helper.record(i + 1);
+  }
+
+  public int noCall(int i) {
+    return i + 1;
+  }
+
+  static class Helper {
+    static int record(int i) {
+      return i;
+    }
+  }
+
+  static class Other {
   }
 }

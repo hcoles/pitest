@@ -62,7 +62,15 @@ public class LoggingCallsFilter implements MutationInterceptor {
   }
 
   private static Function<String, String> correctFormat() {
-    return a -> a.replace('.', '/');
+    return a -> normalise(a.replace('.', '/'));
+  }
+
+  /**
+   * Nested classes are named Outer$Inner in bytecode, but are more likely to be
+   * configured as Outer.Inner, so both are compared with '$' replaced by '/'.
+   */
+  static String normalise(String internalName) {
+    return internalName.replace('$', '/');
   }
 
 }
@@ -82,7 +90,8 @@ class LoggingLineScanner extends MethodVisitor {
   @Override
   public void visitMethodInsn(final int opcode, final String owner,
       final String name, final String desc, boolean itf) {
-    if (this.loggingClasses.stream().anyMatch(owner::startsWith)) {
+    final String normalisedOwner = LoggingCallsFilter.normalise(owner);
+    if (this.loggingClasses.stream().anyMatch(normalisedOwner::startsWith)) {
       this.lines.add(this.currentLineNumber);
     }
   }
