@@ -36,7 +36,6 @@ public class Glob implements Predicate<String> {
     } else {
       rectifiedGlob = convertGlobToRegex(glob);
     }
-    rectifiedGlob = rectifiedGlob.replace("+", "\\+");
     this.regex = Pattern.compile(rectifiedGlob);
   }
 
@@ -86,6 +85,9 @@ public class Glob implements Predicate<String> {
         break;
       case ']':
         out.append("\\]");
+        break;
+      case '+':
+        out.append("\\+");
         break;
       default:
         out.append(c);
