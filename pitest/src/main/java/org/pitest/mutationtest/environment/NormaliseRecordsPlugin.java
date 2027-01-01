@@ -41,24 +41,22 @@ class NormaliseRecordsTransformer implements ClassFileTransformer {
     public byte[] transform(final ClassLoader loader, final String className,
                             final Class<?> classBeingRedefined,
                             final ProtectionDomain protectionDomain, final byte[] classfileBuffer) {
-
-        if (shouldInclude(className)) {
-            final ClassReader reader = new ClassReader(classfileBuffer);
-            final ClassWriter writer = new ComputeClassWriter(
-                    new ClassloaderByteArraySource(loader), this.computeCache,
-                    FrameOptions.pickFlags(classfileBuffer));
-
-            var normaliser = new NormaliseVisitor(writer);
-            reader.accept(normaliser, ClassReader.EXPAND_FRAMES);
-
-            if (normaliser.isRecord) {
-                return writer.toByteArray();
-            }
-            return null;
-
-        } else {
+        if (classBeingRedefined != null || !shouldInclude(className)) {
             return null;
         }
+
+        final ClassReader reader = new ClassReader(classfileBuffer);
+        if (!"java/lang/Record".equals(reader.getSuperName())) {
+            return null;
+        }
+
+        final ClassWriter writer = new ComputeClassWriter(
+                new ClassloaderByteArraySource(loader), this.computeCache,
+                FrameOptions.pickFlags(classfileBuffer));
+
+        var normaliser = new NormaliseVisitor(writer);
+        reader.accept(normaliser, ClassReader.EXPAND_FRAMES);
+        return writer.toByteArray();
     }
 
     private boolean shouldInclude(final String className) {
