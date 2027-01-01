@@ -4,17 +4,16 @@ import org.pitest.bytecode.analysis.ClassTree;
 import org.pitest.classinfo.ClassName;
 import org.pitest.classpath.CodeSource;
 
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
-import java.util.TreeSet;
-import java.util.function.Function;
-import java.util.stream.Collectors;
-import java.util.stream.Stream;
 
 /**
  * Line based coverage data, used by html report and the history system
@@ -23,81 +22,81 @@ import java.util.stream.Stream;
  */
 public class LegacyClassCoverage implements ReportCoverage {
 
-    private final CodeSource code;
-    private final Map<String, List<ClassLines>> classesForFile;
-    private final Map<ClassName, Map<ClassLine, Set<TestInfo>>> lineCoverage  = new LinkedHashMap<>();
-    private final Map<BlockLocation, Set<Integer>> blocksToLines = new LinkedHashMap<>();
+    private final Map<String, List<ClassLines>> classesForFile = new LinkedHashMap<>();
+    private final Map<ClassName, ClassLines> codeLinesByClass = new HashMap<>();
+    private final Map<ClassName, Set<ClassLine>> coveredLinesByClass = new HashMap<>();
+    private final Map<ClassName, Set<TestInfo>> testsByClass = new HashMap<>();
+    private final Set<BlockLocation> seenBlocks = new HashSet<>();
+    private final Map<BlockLocation, Set<Integer>> blocksToLines = new HashMap<>();
     private final LineMap lm;
 
     public LegacyClassCoverage(CodeSource code, LineMap lm) {
-        this.code = code;
         this.lm = lm;
-        this.classesForFile = code.codeTrees()
-                .collect(Collectors.groupingBy(keyFromClassInfo(), Collectors.mapping(tree -> new ClassLines(tree.name(), tree.codeLineNumbers()), Collectors.toList())));
+        code.codeTrees().forEach(tree -> {
+            ClassLines lines = ClassLines.fromTree(tree);
+            this.codeLinesByClass.put(lines.name(), lines);
+            this.classesForFile
+                    .computeIfAbsent(keyFromClassInfo(tree), k -> new ArrayList<>())
+                    .add(lines);
+        });
     }
 
     public void loadBlockDataOnly(Collection<BlockLocation> coverageData) {
-        addTestToClasses(new TestInfo("fake", "fakeTest",0,  Optional.empty(), 1 ),
+        addTestToClasses(new TestInfo("fake", "fakeTest", 0, Optional.empty(), 1),
                 coverageData);
     }
 
     @Override
     public ClassLines getCodeLinesForClass(final ClassName clazz) {
-        return code.fetchClassBytes(clazz)
-                .map(ClassTree::fromBytes)
-                .map(ClassLines::fromTree)
-                .orElse(new ClassLines(clazz, Collections.emptySet()));
+        ClassLines lines = this.codeLinesByClass.get(clazz);
+        if (lines != null) {
+            return lines;
+        }
+        return new ClassLines(clazz, Collections.emptySet());
     }
 
     @Override
     public Set<ClassLine> getCoveredLines(ClassName mutatedClass) {
-        return  Stream.of(mutatedClass)
-                .flatMap(m -> getLineCoverageForClassName(m).entrySet().stream())
-                .filter(e -> !e.getValue().isEmpty())
-                .map( e -> e.getKey())
-                .collect(Collectors.toSet());
+        Set<ClassLine> lines = this.coveredLinesByClass.get(mutatedClass);
+        if (lines == null) {
+            return Collections.emptySet();
+        }
+        return Collections.unmodifiableSet(lines);
     }
 
     @Override
     public Collection<ClassLines> getClassesForFile(String sourceFile,
                                                    String packageName) {
-        return classesForFile.getOrDefault(keyFromSourceAndPackage(sourceFile, packageName), Collections.emptyList());
+        return this.classesForFile.getOrDefault(keyFromSourceAndPackage(sourceFile, packageName), Collections.emptyList());
     }
 
     public Collection<TestInfo> getTestsForClass(ClassName clazz) {
-        return this.lineCoverage.getOrDefault(clazz, Collections.emptyMap()).values().stream()
-                .flatMap(s -> s.stream())
-                .collect(Collectors.toSet());
+        Set<TestInfo> tests = this.testsByClass.get(clazz);
+        if (tests == null) {
+            return Collections.emptySet();
+        }
+        return Collections.unmodifiableSet(tests);
     }
 
     void addTestToClasses(TestInfo ti, Collection<BlockLocation> coverage) {
         for (BlockLocation each : coverage) {
-            ClassName clazz = each.getLocation().getClassName();
-            Map<ClassLine, Set<TestInfo>> linesToTests = lineCoverage.getOrDefault(clazz, new LinkedHashMap<>(0));
-            for (int line : getLinesForBlock(each)) {
-                addTestToClassLine(each.getLocation().getClassName(), linesToTests, ti, line);
+            Set<Integer> lines = getLinesForBlock(each);
+            if (lines.isEmpty()) {
+                continue;
             }
-            // can we get blocks from different classes?
-            this.lineCoverage.put(each.getLocation().getClassName(), linesToTests);
+            ClassName clazz = each.getLocation().getClassName();
+            this.testsByClass.computeIfAbsent(clazz, k -> new HashSet<>()).add(ti);
+            if (this.seenBlocks.add(each)) {
+                Set<ClassLine> coveredLines = this.coveredLinesByClass.computeIfAbsent(clazz, k -> new HashSet<>());
+                for (int line : lines) {
+                    coveredLines.add(new ClassLine(clazz, line));
+                }
+            }
         }
     }
-    private void addTestToClassLine(ClassName clazz,
-                                    Map<ClassLine, Set<TestInfo>> linesToTests,
-                                    TestInfo test,
-                                    int line) {
-        ClassLine cl = new ClassLine(clazz, line);
-        Set<TestInfo> tis = linesToTests.getOrDefault(cl, new TreeSet<>(new TestInfoNameComparator()));
-        tis.add(test);
-        linesToTests.put(cl, tis);
-    }
 
-
-    private Map<ClassLine, Set<TestInfo>> getLineCoverageForClassName(final ClassName clazz) {
-        return this.lineCoverage.getOrDefault(clazz, Collections.emptyMap());
-    }
-
-    private static Function<ClassTree, String> keyFromClassInfo() {
-        return c -> keyFromSourceAndPackage(c.rawNode().sourceFile, c.name()
+    private static String keyFromClassInfo(ClassTree c) {
+        return keyFromSourceAndPackage(c.rawNode().sourceFile, c.name()
                 .getPackage().asJavaName());
     }
 

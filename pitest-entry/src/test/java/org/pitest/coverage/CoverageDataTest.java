@@ -28,6 +28,8 @@ import org.pitest.classpath.ClassloaderByteArraySource;
 import org.pitest.classpath.CodeSource;
 import org.pitest.coverage.CoverageMother.BlockLocationBuilder;
 import org.pitest.coverage.CoverageMother.CoverageResultBuilder;
+import org.pitest.coverage.export.DefaultCoverageExporter;
+import org.pitest.coverage.export.NullCoverageExporter;
 import org.pitest.mutationtest.engine.Location;
 import org.pitest.testapi.Description;
 
@@ -37,6 +39,7 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -45,6 +48,8 @@ import java.util.stream.Stream;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.pitest.coverage.CoverageMother.aBlockLocation;
 import static org.pitest.coverage.CoverageMother.aCoverageResult;
@@ -216,6 +221,53 @@ public class CoverageDataTest {
   @Test
   public void reportsTestCount() {
     assertThat(testee.testCount()).isEqualTo(42);
+  }
+
+  @Test
+  public void tracksUniqueCoveredLinesAndTestsAcrossOverlappingBlocks() {
+    final BlockLocation block1 = aBlockLocation().withLocation(
+        aLocation().withClass(this.foo)).withBlock(1).build();
+    final BlockLocation block2 = aBlockLocation().withLocation(
+        aLocation().withClass(this.foo)).withBlock(2).build();
+    final Map<BlockLocation, Set<Integer>> lines = new HashMap<>();
+    lines.put(block1, Set.of(10, 20));
+    lines.put(block2, Set.of(20, 30));
+    when(this.lm.mapLines(this.foo)).thenReturn(lines);
+
+    this.testee.calculateClassCoverage(new CoverageResult(
+        new Description("test1", "FooTest"), 1, true, Arrays.asList(block1, block2)));
+    this.testee.calculateClassCoverage(new CoverageResult(
+        new Description("test2", "FooTest"), 1, true, Collections.singleton(block2)));
+
+    assertThat(this.testee.getCoveredLines(this.foo))
+        .containsExactlyInAnyOrder(
+            new ClassLine(this.foo, 10),
+            new ClassLine(this.foo, 20),
+            new ClassLine(this.foo, 30));
+    assertThat(this.testee.getTestsForClass(this.foo))
+        .extracting(TestInfo::getName)
+        .containsExactlyInAnyOrder("FooTest.test1", "FooTest.test2");
+  }
+
+  @Test
+  public void cachesCodeLinesFromCodeTreesWithoutFetchingBytes() {
+    final ClassTree fooClass = treeFor(com.example.a.b.c.Foo.class);
+    when(this.code.codeTrees()).thenReturn(Stream.of(fooClass));
+
+    this.testee = new CoverageData(this.code, this.lm, 0);
+
+    final ClassLines actual = this.testee.getCodeLinesForClass(fooClass.name());
+    assertThat(actual.name()).isEqualTo(fooClass.name());
+    assertThat(actual.getNumberOfCodeLines()).isEqualTo(fooClass.numberOfCodeLines());
+    verify(this.code, never()).fetchClassBytes(any(ClassName.class));
+    assertThat(this.testee.getCodeLinesForClass(ClassName.fromString("unknown")).getNumberOfCodeLines())
+        .isZero();
+  }
+
+  @Test
+  public void reportsExportsCoverageFlagForExporters() {
+    assertThat(new NullCoverageExporter().exportsCoverage()).isFalse();
+    assertThat(new DefaultCoverageExporter(null).exportsCoverage()).isTrue();
   }
 
   private CoverageResult makeCoverageResult(final String clazz,
