@@ -6,10 +6,12 @@ import java.lang.ref.SoftReference;
 import java.net.MalformedURLException;
 import java.net.URL;
 import java.util.Collection;
+import java.util.LinkedHashSet;
+import java.util.Optional;
+import java.util.Set;
 import java.util.function.Function;
 
 import org.pitest.classinfo.ClassName;
-import java.util.Optional;
 
 /**
  * Caches the classes provided by the decorated
@@ -20,7 +22,7 @@ public class NameCachingRoot implements ClassPathRoot {
 
   private final ClassPathRoot child;
 
-  private SoftReference<Collection<String>> cache;
+  private SoftReference<Set<String>> cache;
 
   public NameCachingRoot(ClassPathRoot child) {
     this.child = child;
@@ -43,14 +45,14 @@ public class NameCachingRoot implements ClassPathRoot {
   @Override
   public Collection<String> classNames() {
     if (this.cache != null) {
-      final Collection<String> cachedNames = this.cache.get();
+      final Set<String> cachedNames = this.cache.get();
       if (cachedNames != null) {
         return cachedNames;
       }
     }
-    final Collection<String> names = this.child.classNames();
+    final Set<String> names = new LinkedHashSet<>(this.child.classNames());
     this.cache = new SoftReference<>(names);
-    return  names;
+    return names;
   }
 
   @Override

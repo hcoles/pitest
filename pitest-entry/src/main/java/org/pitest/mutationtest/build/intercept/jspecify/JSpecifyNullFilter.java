@@ -50,7 +50,7 @@ public class JSpecifyNullFilter implements MutationInterceptor {
   private final Map<String, Nullness> moduleNullnessByPackage = new HashMap<>();
 
   private ClassTree currentClass;
-  private Nullness classNullness = Nullness.UNSPECIFIED;
+  private Nullness classNullness;
 
   JSpecifyNullFilter(ClassByteArraySource code) {
     this(code, clazz -> Optional.empty());
@@ -69,7 +69,7 @@ public class JSpecifyNullFilter implements MutationInterceptor {
   @Override
   public void begin(ClassTree clazz) {
     this.currentClass = clazz;
-    this.classNullness = classNullness(clazz);
+    this.classNullness = null;
   }
 
   @Override
@@ -83,7 +83,7 @@ public class JSpecifyNullFilter implements MutationInterceptor {
   @Override
   public void end() {
     this.currentClass = null;
-    this.classNullness = Nullness.UNSPECIFIED;
+    this.classNullness = null;
   }
 
   private boolean isNullReturnInNonNullMethod(MutationDetails md) {
@@ -100,7 +100,14 @@ public class JSpecifyNullFilter implements MutationInterceptor {
       return false;
     }
     return nullness(method.annotations())
-        .orElse(() -> this.classNullness) == Nullness.NULL_MARKED;
+        .orElse(this::currentClassNullness) == Nullness.NULL_MARKED;
+  }
+
+  private Nullness currentClassNullness() {
+    if (this.classNullness == null) {
+      this.classNullness = classNullness(this.currentClass);
+    }
+    return this.classNullness;
   }
 
   private static boolean hasNullableReturn(MethodTree method) {
