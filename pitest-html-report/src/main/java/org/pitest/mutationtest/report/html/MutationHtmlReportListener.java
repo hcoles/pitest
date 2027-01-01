@@ -66,6 +66,8 @@ public class MutationHtmlReportListener implements MutationResultListener {
 
   private final int thresholdPrecision;
 
+  private final StringTemplateGroup templateGroup = new StringTemplateGroup("mutation_test");
+
   public MutationHtmlReportListener(Charset outputCharset,
                                     ReportCoverage coverage,
                                     ResultOutputStrategy outputStrategy,
@@ -106,8 +108,7 @@ public class MutationHtmlReportListener implements MutationResultListener {
 
     try (Writer writer = this.outputStrategy.createWriterForFile(fileName)) {
 
-      final StringTemplateGroup group = new StringTemplateGroup("mutation_test");
-      final StringTemplate st = group
+      final StringTemplate st = this.templateGroup
           .getInstanceOf("templates/mutation/mutation_report");
       st.setAttribute("css", this.css);
 
@@ -218,8 +219,7 @@ public class MutationHtmlReportListener implements MutationResultListener {
 
   private void createIndexPages() {
 
-    final StringTemplateGroup group = new StringTemplateGroup("mutation_test");
-    final StringTemplate st = group
+    final StringTemplate st = this.templateGroup
         .getInstanceOf("templates/mutation/mutation_package_index");
 
     final Writer writer = this.outputStrategy.createWriterForFile("index.html");
@@ -258,8 +258,7 @@ public class MutationHtmlReportListener implements MutationResultListener {
   }
 
   private void createPackageIndexPage(final PackageSummaryData psData) {
-    final StringTemplateGroup group = new StringTemplateGroup("mutation_test");
-    final StringTemplate st = group
+    final StringTemplate st = this.templateGroup
         .getInstanceOf("templates/mutation/package_index");
 
     final Writer writer = this.outputStrategy.createWriterForFile(psData
