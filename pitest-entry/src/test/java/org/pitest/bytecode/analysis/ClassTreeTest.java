@@ -5,10 +5,12 @@ import static org.objectweb.asm.Opcodes.ACC_SYNTHETIC;
 
 import org.junit.Test;
 import org.pitest.classinfo.ClassByteArraySource;
+import org.pitest.classinfo.ClassName;
 import org.pitest.classpath.ClassloaderByteArraySource;
 import org.pitest.coverage.codeassist.samples.Bridge;
 import org.pitest.coverage.codeassist.samples.HasDefaultConstructor;
 import org.pitest.coverage.codeassist.samples.NoDefaultConstructor;
+import org.pitest.mutationtest.engine.Location;
 
 public class ClassTreeTest {
 
@@ -93,10 +95,42 @@ public class ClassTreeTest {
     method.rawNode().name = "lambda$something";
     assertThat(underTest.realMethods()).contains(method);
   }
+
+  @Test
+  public void findsMethodMatchingExactLocation() {
+    final ClassName owner = ClassName.fromClass(OverloadedMethods.class);
+    final ClassTree underTest = ClassTree.fromBytes(bytesFor(OverloadedMethods.class));
+
+    final Location intOverload = Location.location(owner, "call", "(I)I");
+    final Location stringOverload = Location.location(owner, "call", "(Ljava/lang/String;)I");
+
+    assertThat(underTest.method(intOverload))
+        .map(m -> m.rawNode().desc)
+        .contains("(I)I");
+    assertThat(underTest.method(stringOverload))
+        .map(m -> m.rawNode().desc)
+        .contains("(Ljava/lang/String;)I");
+    assertThat(underTest.method(Location.location(ClassName.fromClass(ParseMe.class), "call", "(I)I")))
+        .isEmpty();
+    assertThat(underTest.method(Location.location(owner, "missing", "(I)I")))
+        .isEmpty();
+    assertThat(underTest.method(null)).isEmpty();
+  }
+
   byte[] bytesFor(Class<?> clazz) {
     return this.source.getBytes(clazz.getName()).get();
   }
 
+}
+
+class OverloadedMethods {
+  public int call(int x) {
+    return x;
+  }
+
+  public int call(String s) {
+    return s.length();
+  }
 }
 
 class ParseMe {

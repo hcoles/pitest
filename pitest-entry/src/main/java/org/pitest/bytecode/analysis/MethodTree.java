@@ -2,6 +2,7 @@ package org.pitest.bytecode.analysis;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 
 import org.objectweb.asm.Opcodes;
@@ -28,6 +29,13 @@ public class MethodTree {
 
   public Location asLocation() {
     return Location.location(this.owner, this.rawNode.name, this.rawNode.desc);
+  }
+
+  public boolean matchesLocation(final Location location) {
+    return location != null
+        && Objects.equals(this.rawNode.name, location.getMethodName())
+        && Objects.equals(this.rawNode.desc, location.getMethodDesc())
+        && Objects.equals(this.owner, location.getClassName());
   }
     
   /**

@@ -1,7 +1,5 @@
 package org.pitest.sequence;
 
-import java.util.Objects;
-
 /**
  * Pair class to hold state and context.
  */
@@ -28,6 +26,6 @@ final class StateContext<T> {
 
     @Override
     public int hashCode() {
-        return Objects.hash(state, context);
+        return 31 * this.state.hashCode() + this.context.hashCode();
     }
 }
