@@ -28,6 +28,7 @@ import java.net.URL;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Optional;
@@ -152,6 +153,14 @@ public class ClassPath {
   public ClassPath getComponent(final Predicate<ClassPathRoot> predicate) {
     return new ClassPath(FCollection.filter(this.root, predicate).toArray(
         new ClassPathRoot[0]));
+  }
+
+  public Collection<ClassPathRoot> roots() {
+    final List<ClassPathRoot> roots = new ArrayList<>();
+    for (final ClassPathRoot each : this.root) {
+      roots.add(each);
+    }
+    return Collections.unmodifiableList(roots);
   }
 
   private static Predicate<File> exists() {

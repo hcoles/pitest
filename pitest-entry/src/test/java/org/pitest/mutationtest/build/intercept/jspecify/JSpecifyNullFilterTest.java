@@ -1,7 +1,9 @@
 package org.pitest.mutationtest.build.intercept.jspecify;
 
+import java.util.Collections;
 import java.util.Optional;
 import java.util.concurrent.Callable;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import com.example.jspecify.NullMarkedAndUnmarkedClassReturn;
 import com.example.jspecify.NullMarkedPackageReturn;
@@ -13,14 +15,22 @@ import org.objectweb.asm.Opcodes;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.NullUnmarked;
 import org.jspecify.annotations.Nullable;
+import org.pitest.bytecode.analysis.ClassTree;
 import org.pitest.classinfo.ClassByteArraySource;
+import org.pitest.classinfo.ClassName;
 import org.pitest.classpath.ClassloaderByteArraySource;
 import org.pitest.mutationtest.build.InterceptorType;
 import org.pitest.mutationtest.build.MutationInterceptorFactory;
+import org.pitest.mutationtest.engine.Location;
+import org.pitest.mutationtest.engine.MutationDetails;
+import org.pitest.mutationtest.engine.MutationIdentifier;
+import org.pitest.mutationtest.engine.gregor.mutators.MathMutator;
 import org.pitest.mutationtest.engine.gregor.mutators.returns.NullReturnValsMutator;
 import org.pitest.verifier.interceptors.FactoryVerifier;
 import org.pitest.verifier.interceptors.InterceptorVerifier;
 import org.pitest.verifier.interceptors.VerifierStart;
+
+import static org.assertj.core.api.Assertions.assertThat;
 
 public class JSpecifyNullFilterTest {
 
@@ -194,6 +204,36 @@ public class JSpecifyNullFilterTest {
   public void doesNotFilterWhenNothingIsMarked() {
     v.forClass(java.util.concurrent.atomic.AtomicReference.class).forAnyCode()
         .noMutantsAreFiltered().verify();
+  }
+
+  @Test
+  public void skipsNullnessLookupsWhenClassHasNoNullReturnMutations() {
+    final ClassByteArraySource loader = ClassloaderByteArraySource.fromContext();
+    final AtomicInteger byteLookups = new AtomicInteger();
+    final AtomicInteger moduleLookups = new AtomicInteger();
+    final JSpecifyNullFilter filter = new JSpecifyNullFilter(
+        clazz -> {
+          byteLookups.incrementAndGet();
+          return loader.getBytes(clazz);
+        },
+        clazz -> {
+          moduleLookups.incrementAndGet();
+          return Optional.empty();
+        });
+    final ClassTree tree = ClassTree.fromBytes(
+        loader.getBytes(UnannotatedOuter.Nested.class.getName()).get());
+    final MutationDetails nonNullReturn = new MutationDetails(
+        new MutationIdentifier(
+            Location.location(ClassName.fromClass(UnannotatedOuter.Nested.class), "call", "()Ljava/lang/Object;"),
+            0, MathMutator.MATH.getGloballyUniqueId()),
+        "JSpecifyNullFilterTest.java", "math", 1, 0);
+
+    filter.begin(tree);
+    filter.intercept(Collections.singletonList(nonNullReturn), null);
+    filter.end();
+
+    assertThat(byteLookups.get()).isZero();
+    assertThat(moduleLookups.get()).isZero();
   }
 
   @NullMarked
