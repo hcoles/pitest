@@ -119,7 +119,9 @@ public class DefaultCoverageGenerator implements CoverageGenerator {
 
       verifyBuildSuitableForMutationTesting(coverage);
 
-      this.exporter.recordCoverage(coverage.createCoverage());
+      if (this.exporter.exportsCoverage()) {
+        this.exporter.recordCoverage(coverage.createCoverage());
+      }
 
       return coverage;
 
