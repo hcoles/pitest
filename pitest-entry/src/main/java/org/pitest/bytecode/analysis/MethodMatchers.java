@@ -16,6 +16,6 @@ public class MethodMatchers {
   }
 
   public static Predicate<MethodTree> forLocation(final Location location) {
-    return a -> a.asLocation().equals(location);
+    return a -> a.matchesLocation(location);
   }
 }

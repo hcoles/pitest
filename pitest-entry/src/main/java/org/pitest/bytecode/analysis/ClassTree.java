@@ -59,7 +59,12 @@ public class ClassTree {
   }
 
   public Optional<MethodTree> method(Location loc) {
-   return methods().stream().filter(MethodMatchers.forLocation(loc)).findFirst();
+    for (final MethodTree each : methods()) {
+      if (each.matchesLocation(loc)) {
+        return Optional.of(each);
+      }
+    }
+    return Optional.empty();
   }
 
   public List<AnnotationNode> annotations() {

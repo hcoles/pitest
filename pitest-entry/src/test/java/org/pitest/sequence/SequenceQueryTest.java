@@ -8,6 +8,7 @@ import static org.pitest.sequence.Result.result;
 
 import java.util.Arrays;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.Collectors;
 
 import org.junit.Test;
@@ -169,6 +170,21 @@ public class SequenceQueryTest {
 
         assertThat(actual).hasSize(2);
         assertThat(actual).containsExactlyInAnyOrder(1,2);
+    }
+
+    @Test
+    public void stopsScanningOnceNoStatesRemain() {
+        final AtomicInteger ignoreChecks = new AtomicInteger();
+        final Match<Integer> countingIgnore = (c, i) -> {
+            ignoreChecks.incrementAndGet();
+            return result(i == 99, c);
+        };
+        final SequenceMatcher<Integer> testee = match(eq(1))
+                .then(eq(2))
+                .compile(QueryParams.params(Integer.class).withIgnores(countingIgnore));
+
+        assertFalse(testee.matches(asList(0, 2, 3, 4, 5)));
+        assertThat(ignoreChecks.get()).isEqualTo(1);
     }
 
     private Match<Integer> anyThing() {

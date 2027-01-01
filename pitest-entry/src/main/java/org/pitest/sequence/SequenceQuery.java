@@ -174,9 +174,12 @@ class NFASequenceMatcher<T> implements SequenceMatcher<T> {
 
   private Set<StateContext<T>> run(List<T> sequence, Context initialContext) {
     Set<StateContext<T>> currentState = new HashSet<>();
-    addState(currentState, new StateContext<>(this.start, initialContext));
+    addState(currentState, this.start, initialContext);
 
     for (final T t : sequence) {
+      if (currentState.isEmpty()) {
+        break;
+      }
       // only initial context used in ignore checks
       if (this.ignore.test(initialContext, t).result()) {
         continue;
@@ -190,18 +193,18 @@ class NFASequenceMatcher<T> implements SequenceMatcher<T> {
   }
 
 
-  private static <T> void addState(Set<StateContext<T>> set, StateContext<T> state) {
+  private static <T> void addState(Set<StateContext<T>> set, State<T> state, Context context) {
 
-    if (state.state instanceof Split) {
-      final Split<T> split = (Split<T>) state.state;
+    if (state instanceof Split) {
+      final Split<T> split = (Split<T>) state;
       if (split.out1 != null) {
-        addState(set, new StateContext<T>(split.out1, state.context));
+        addState(set, split.out1, context);
       }
       if (split.out2 != null) {
-        addState(set, new StateContext<T>(split.out2, state.context));
+        addState(set, split.out2, context);
       }
     } else {
-      set.add(state);
+      set.add(new StateContext<>(state, context));
     }
 
   }
@@ -219,7 +222,7 @@ class NFASequenceMatcher<T> implements SequenceMatcher<T> {
         final Result<T> result = consume.c.test(each.context, c);
         if (result.result()) {
           // note, context updated here
-          addState(nextStates, new StateContext<>(consume.out, result.context()));
+          addState(nextStates, consume.out, result.context());
         }
       }
     }
