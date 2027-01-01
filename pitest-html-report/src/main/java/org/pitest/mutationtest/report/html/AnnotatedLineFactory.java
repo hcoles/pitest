@@ -16,23 +16,25 @@ package org.pitest.mutationtest.report.html;
 
 import org.pitest.coverage.ClassLines;
 import org.pitest.coverage.ReportCoverage;
-import org.pitest.functional.FCollection;
 import org.pitest.mutationtest.MutationResult;
 import org.pitest.util.StringUtil;
 
 import java.io.IOException;
 import java.io.Reader;
+import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.function.Function;
-import java.util.function.Predicate;
 import java.util.stream.Collectors;
 import java.util.stream.StreamSupport;
 
 public class AnnotatedLineFactory {
 
-  private final Collection<MutationResult> mutations;
+  private final Map<Integer, List<MutationResult>> mutationsByLine;
   private final Collection<ClassLines> classesInFile;
   private final Set<Integer>  coveredLines;
   private final boolean reportCoverage;
@@ -42,10 +44,20 @@ public class AnnotatedLineFactory {
           final ReportCoverage coverage,
           final Collection<ClassLines> classes,
           boolean reportCoverage) {
-    this.mutations = mutations;
+    this.mutationsByLine = groupMutationsByLine(mutations);
     this.classesInFile = classes;
     this.coveredLines = findCoveredLines(classes,coverage);
     this.reportCoverage = reportCoverage;
+  }
+
+  private static Map<Integer, List<MutationResult>> groupMutationsByLine(
+          final Collection<MutationResult> mutations) {
+    final Map<Integer, List<MutationResult>> grouped = new HashMap<>();
+    for (final MutationResult each : mutations) {
+      grouped.computeIfAbsent(each.getDetails().getLineNumber(), k -> new ArrayList<>())
+          .add(each);
+    }
+    return grouped;
   }
 
   private Set<Integer> findCoveredLines(Collection<ClassLines> classes, ReportCoverage coverage) {
@@ -83,13 +95,7 @@ public class AnnotatedLineFactory {
   }
 
   private List<MutationResult> getMutationsForLine(final int lineNumber) {
-    return this.mutations.stream()
-        .filter(isAtLineNumber(lineNumber))
-        .collect(Collectors.toList());
-  }
-
-  private Predicate<MutationResult> isAtLineNumber(final int lineNumber) {
-    return result -> result.getDetails().getLineNumber() == lineNumber;
+    return this.mutationsByLine.getOrDefault(lineNumber, Collections.emptyList());
   }
 
   private LineStatus lineCovered(final int line) {
@@ -106,7 +112,12 @@ public class AnnotatedLineFactory {
   }
 
   private boolean isCodeLine(final int line) {
-    return FCollection.contains(this.classesInFile, a -> a.isCodeLine(line));
+    for (final ClassLines each : this.classesInFile) {
+      if (each.isCodeLine(line)) {
+        return true;
+      }
+    }
+    return false;
   }
 
   private boolean isLineCovered(final int line) {
